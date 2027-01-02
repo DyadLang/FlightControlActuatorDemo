@@ -42,10 +42,9 @@ double speed_pi_initialization_x0;
 double speed_pi_wp;
 double v_max;
 double voltage_filter_V0;
-double w_falL;
 double w_pos;
-double w_rise;
 double w_speed;
+double w_weakening;
 double weakening_k_v;
 };
 

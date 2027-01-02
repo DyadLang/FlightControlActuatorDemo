@@ -3,126 +3,210 @@
   "model": "SpoilerActuator",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuator",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "d8b122c36a31b38ae4114eb2af0ceaa7085b80eb8a1856dc37ca1b9fa7dcd7f3"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "8b18f7adff2e800650def78dea906b77d1636860a140b779472ca82fff788794"
  },
  "media/diagrams/SpoilerActuator.png": {
   "model": "SpoilerActuator",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuator",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "cfb4368170973f1393d440816b9a1e05ad8b98e69ebc2cd3f23d046d2961d0e4"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "ea81a3adb87c4aa7c7b10a20fe0c16634d6565b5227e6d441f61159f3ad374d8"
  },
  "media/diagrams/SpoilerActuatorDampedFilter.svg": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorDampedFilter",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "cf369b94c77beb1e3a78e64d0767ae8c66b628f8f978917b61ecd2cddaf4840f"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "f6fc2710a2cc77466aba72466678cf43d21c502539b117b3ec803de19ddefff7"
  },
  "media/diagrams/SpoilerActuatorDampedFilter.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorDampedFilter",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "b5b9d826b029c27f8116882e7b5c9e974148246ccecb0861b83dc984307594fa"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "5736ccb2e2a4dfee1fe03c9cd9230ca8448c2842906fc83b48f3056897dbc725"
  },
  "media/diagrams/SpoilerActuatorSag.svg": {
   "model": "SpoilerActuatorSag",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSag",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "cf369b94c77beb1e3a78e64d0767ae8c66b628f8f978917b61ecd2cddaf4840f"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "f6fc2710a2cc77466aba72466678cf43d21c502539b117b3ec803de19ddefff7"
  },
  "media/diagrams/SpoilerActuatorSag.png": {
   "model": "SpoilerActuatorSag",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSag",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "b5b9d826b029c27f8116882e7b5c9e974148246ccecb0861b83dc984307594fa"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "5736ccb2e2a4dfee1fe03c9cd9230ca8448c2842906fc83b48f3056897dbc725"
  },
  "media/diagrams/SpoilerActuatorGeneratedC.svg": {
   "model": "SpoilerActuatorGeneratedC",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorGeneratedC",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "cf369b94c77beb1e3a78e64d0767ae8c66b628f8f978917b61ecd2cddaf4840f"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "6849af685cb251d632a174fa406348c446066696a81aa0227718cfd8280105fd"
  },
  "media/diagrams/SpoilerActuatorGeneratedC.png": {
   "model": "SpoilerActuatorGeneratedC",
   "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorGeneratedC",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "b5b9d826b029c27f8116882e7b5c9e974148246ccecb0861b83dc984307594fa"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "fcead2bf18988ea3dc0d490f5112f55c15a4c4a6a0abfafb364568d2c694720a"
  },
  "media/diagrams/PublishedActuator.svg": {
   "model": "PublishedActuator",
   "component": "FlightControlActuatorDemo.Examples.PublishedActuator",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "ddc0b527ff2337ab7a91d2effba6e7ca1aa56f85f4f121d7adb219daeedcf73d"
  },
  "media/diagrams/PublishedActuator.png": {
   "model": "PublishedActuator",
   "component": "FlightControlActuatorDemo.Examples.PublishedActuator",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "ce4ad04e08d3a7bcc56c92551ccfb16f5e6911b62a059be2ae4b38bd899a5ecd"
  },
  "media/diagrams/DriveTestRig.png": {
   "model": "DriveTestRig",
   "component": "FlightControlActuatorDemo.Examples.DriveTestRig",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "39ff34ab3ed31baad7579a157121b7f2dceae780a72668949d2900baa924122e"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "d7c91ac059972340cf267544ceb3e00fed9850c022d4d3b63de7921a3395590d"
  },
  "media/diagrams/InputFilter.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.InputFilter",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "8ca120d703cf6013a9d39529e3093f079da77f202149abc6c99e7c8dbeded13f"
  },
  "media/diagrams/DampedInputFilter.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.DampedInputFilter",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "ad8b2303554338cc36af3468a8e568efbd073c7adb1d7682417bf69e3a95e2b7"
  },
  "media/diagrams/MotorDrive.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.MotorDrive",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "5a26a259f9b5dd254d3364359a2baa02fb634647e6367683abca8b3a931db207"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "6000fc2c50aef18a2cf5603ad57222d6d1c7200b8779abe3c61e740ee133d21f"
  },
  "media/diagrams/SampledCurrentLoop.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.SampledCurrentLoop",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "08e51758135cbbfc01da2d2dad129f6fe0e22d522bd91d039e6484a75768bb30"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "fc546d4fb169c1ff3b481ffcfe04266f9b99aa039947ce52a8430d071d20b9e5"
  },
  "media/diagrams/SpoilerSurface.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.SpoilerSurface",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "6e990c6f0204c7ab1cf51ce768c721ffddd28d2009e88be4de023ff3bccc1e8c"
  },
  "media/diagrams/ScrewActuator.png": {
   "model": "SpoilerActuatorDampedFilter",
   "component": "FlightControlActuatorDemo.Components.ScrewActuator",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
   "sha256": "8f3a2f2dba2bc0a287e219b7ae4cdbc3434a50d12eec12a14994b6421ecd5ed8"
  },
  "media/diagrams/OuterController.png": {
   "model": "SpoilerActuatorSag",
   "component": "FlightControlActuatorDemo.Components.OuterController",
   "how": "dyad render",
-  "source_hash": "8b86bedc9e9b637baa3a7ee1a0249b0379bd51b5220a1ca80e62ef4725c4611c",
-  "sha256": "027685282cb88735127aaf7f7f6b63b318639a3f69ee21f4a9b307ecc5abffbd"
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "6731d7c5fcf68e5bb936b3fe6df00f88f8d93580afffd7aeae1436c0173cf3c1"
+ },
+ "media/diagrams/PublishedFilterCheck.png": {
+  "model": "PublishedFilterCheck",
+  "component": "FlightControlActuatorDemo.Examples.PublishedFilterCheck",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "08b57c40b8795c75471a172ab34a579bccc8d67f9374bdd459368571dada6685"
+ },
+ "media/diagrams/DampedFilterCheck.png": {
+  "model": "DampedFilterCheck",
+  "component": "FlightControlActuatorDemo.Examples.DampedFilterCheck",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "55cf77c23822df4b0166924db309069a63f628fcc577934bf66e4dc09c3862d7"
+ },
+ "media/diagrams/PublishedActuatorGeneratorBus.svg": {
+  "model": "PublishedActuatorGeneratorBus",
+  "component": "FlightControlActuatorDemo.Examples.PublishedActuatorGeneratorBus",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "630583f36f281328f71fcbd47c71585b37675b49abb660436e44d38a0741dbcb"
+ },
+ "media/diagrams/PublishedActuatorGeneratorBus.png": {
+  "model": "PublishedActuatorGeneratorBus",
+  "component": "FlightControlActuatorDemo.Examples.PublishedActuatorGeneratorBus",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "9f8b32e2cc9d3b708ffe5dfdedea29771cfe33b4664eeb7aadbddb2a1ec556ab"
+ },
+ "media/diagrams/SpoilerActuatorSagIdealBus.svg": {
+  "model": "SpoilerActuatorSagIdealBus",
+  "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSagIdealBus",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "50f4c2b1c33ce5a5d9aa6d9af122aef04219b09dbe99290e02db7cc352e3edfa"
+ },
+ "media/diagrams/SpoilerActuatorSagIdealBus.png": {
+  "model": "SpoilerActuatorSagIdealBus",
+  "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSagIdealBus",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "e65214eefcee3c69fb334b691158846a74f0cfd91f0cc7d7c6fff53bb58754f9"
+ },
+ "media/diagrams/SpoilerActuatorSagSwitching.svg": {
+  "model": "SpoilerActuatorSagSwitching",
+  "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSagSwitching",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "4d93edff8b9dd659afaa534c2aef3094b340c53faf373142f8b57b503e8c5087"
+ },
+ "media/diagrams/SpoilerActuatorSagSwitching.png": {
+  "model": "SpoilerActuatorSagSwitching",
+  "component": "FlightControlActuatorDemo.Examples.SpoilerActuatorSagSwitching",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "fe6f0b08b85031de573b8d41e34154b388bf0b3ad94504fd527d7a64b0a3e97d"
+ },
+ "media/diagrams/GeneratorSupply.png": {
+  "model": "SpoilerActuatorSag",
+  "component": "FlightControlActuatorDemo.Components.GeneratorSupply",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "0c488aafc2d32b70fcb950791db78ea786c39cd9e7fd2d6280d03838251ea0e2"
+ },
+ "media/diagrams/SwitchingMotorDrive.png": {
+  "model": "SpoilerActuatorSag",
+  "component": "FlightControlActuatorDemo.Components.SwitchingMotorDrive",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "2d2469322548b80363d1e1b76ac958266d3fd1d9b167aa35b0d40da6b53e209d"
+ },
+ "media/diagrams/DigitalOuterController.png": {
+  "model": "SpoilerActuatorSag",
+  "component": "FlightControlActuatorDemo.Components.DigitalOuterController",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "e7bbee3a4ff22f65f551a162e84eef0c335f0d4b91ba8806499062b1568ff74b"
+ },
+ "media/diagrams/DampedFilterCheckIdealBus.png": {
+  "model": "DampedFilterCheckIdealBus",
+  "component": "FlightControlActuatorDemo.Examples.DampedFilterCheckIdealBus",
+  "how": "dyad render",
+  "source_hash": "f744a752d0dba5b22f3999ad9580a335b047dd64213d03536b3589b05f231c58",
+  "sha256": "99df99d549e48694730ed5e5b52bd0c196cf7e79dd503eb65fe64d025962676d"
  }
 }

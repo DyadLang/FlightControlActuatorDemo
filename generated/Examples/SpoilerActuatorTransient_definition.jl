@@ -6,7 +6,7 @@
 
 using DyadInterface
 using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
-@component function SpoilerActuatorTransient__System(; name = nothing, var"alg"=ODEAlg.AutoImplicit(), var"start"=0, var"stop"=0.8, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, var"V_bus"=270, var"V_drop"=0, var"field_weakening"=false, var"flux_assumed"=1, var"w_current"=2 * pi * 2000, var"w_voltage"=1000000.0, var"L_filter"=0.0003, var"R_damping"=0.12, __overrides = Dict{String, Any}())
+@component function SpoilerActuatorTransient__System(; name = nothing, var"alg"=ODEAlg.AutoImplicit(), var"start"=0, var"stop"=0.8, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, var"Ts_outer"=0.0005, var"V_bus"=270, var"V_drop"=0, var"field_weakening"=false, var"flux_assumed"=1, var"w_current"=2 * pi * 2000, var"w_voltage"=1000000.0, var"L_filter"=0.0003, var"R_damping"=0.12, var"T_motor"=293.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -43,6 +43,7 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   haskey(__overrides, "log_file") && (log_file = pop!(__overrides, "log_file"))
   haskey(__overrides, "maxiters") && (maxiters = pop!(__overrides, "maxiters"))
   haskey(__overrides, "inline_linear_sccs") && (inline_linear_sccs = pop!(__overrides, "inline_linear_sccs"))
+  haskey(__overrides, "Ts_outer") && (Ts_outer = pop!(__overrides, "Ts_outer"))
   haskey(__overrides, "V_bus") && (V_bus = pop!(__overrides, "V_bus"))
   haskey(__overrides, "V_drop") && (V_drop = pop!(__overrides, "V_drop"))
   haskey(__overrides, "field_weakening") && (field_weakening = pop!(__overrides, "field_weakening"))
@@ -51,6 +52,7 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   haskey(__overrides, "w_voltage") && (w_voltage = pop!(__overrides, "w_voltage"))
   haskey(__overrides, "L_filter") && (L_filter = pop!(__overrides, "L_filter"))
   haskey(__overrides, "R_damping") && (R_damping = pop!(__overrides, "R_damping"))
+  haskey(__overrides, "T_motor") && (T_motor = pop!(__overrides, "T_motor"))
 
   ### Structural Parameters (functions)
 
@@ -143,6 +145,9 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   __local__R_damping = R_damping
   append!(__params, @parameters (R_damping::Float64), [description = "Resistance added in series to damp the filter"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_damping, __local__R_damping)
+  __local__T_motor = T_motor
+  append!(__params, @parameters (T_motor::Float64), [description = "Temperature of the winding and the magnets", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_motor, __local__T_motor)
 
   ### Final Parameters (assignments)
 
@@ -158,7 +163,7 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   ### Components
   # Subcomponent model of type FlightControlActuatorDemo.Examples.SpoilerActuator
   __sub_model_overrides = __pop_subcomponent_overrides!(__overrides, "model")
-  push!(__systems, @named model = FlightControlActuatorDemo.Examples.SpoilerActuator(; V_bus=V_bus, V_drop=V_drop, field_weakening=field_weakening, flux_assumed=flux_assumed, w_current=w_current, w_voltage=w_voltage, L_filter=L_filter, R_damping=R_damping, __overrides = __sub_model_overrides))
+  push!(__systems, @named model = FlightControlActuatorDemo.Examples.SpoilerActuator(; Ts_outer=Ts_outer, T_motor=T_motor, V_bus=V_bus, V_drop=V_drop, field_weakening=field_weakening, flux_assumed=flux_assumed, w_current=w_current, w_voltage=w_voltage, L_filter=L_filter, R_damping=R_damping, __overrides = __sub_model_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -216,6 +221,8 @@ export SpoilerActuatorTransient__System
   var"maxiters"::Int = 0
   # Solve the model's linear algebraic loops inline during compilation. Turn this off if compilation fails because the equations have a cycle.
   var"inline_linear_sccs"::Bool = true
+  # Sample period of the outer controller
+  var"Ts_outer"::Float64 = 0.0005
   # Bus voltage
   var"V_bus"::Float64 = 270
   # Fall in bus voltage during the sag
@@ -232,17 +239,24 @@ export SpoilerActuatorTransient__System
   var"L_filter"::Float64 = 0.0003
   # Resistance added in series to damp the filter
   var"R_damping"::Float64 = 0.12
-  # Closes an inboard spoiler against the air load, on a 270 V bus, through the published input filter.
+  # Temperature of the winding and the magnets
+  var"T_motor"::Float64 = 293.15
+  # Closes an inboard spoiler against the air load, with the published input filter.
   # 
   # The ram moves from 38.1 mm to 0, which closes the spoiler from 18 degrees. While the motor speeds
-  # up at its current limit, the drive and the filter oscillate against each other.
-  var"model"::Union{Nothing, System} = FlightControlActuatorDemo.Examples.SpoilerActuator(; name=:SpoilerActuator)
-  __system::System = SpoilerActuatorTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs", var"V_bus"=var"V_bus", var"V_drop"=var"V_drop", var"field_weakening"=var"field_weakening", var"flux_assumed"=var"flux_assumed", var"w_current"=var"w_current", var"w_voltage"=var"w_voltage", var"L_filter"=var"L_filter", var"R_damping"=var"R_damping")
+  # up at its current limit, the drive and the filter oscillate against each other. The supply, the
+  # filter and the drive can be replaced by others with the same terminals.
+  # 
+  # The parameters come from a published 270 V inboard spoiler actuator. `data/SOURCES.md` lists each
+  # one with its source, the conversion to SI units and what had to be assumed.
+  var"model"::Union{Nothing, System} = FlightControlActuatorDemo.Examples.SpoilerActuator(; name=:SpoilerActuator, Ts_outer=Ts_outer)
+  __system::System = SpoilerActuatorTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs", var"Ts_outer"=var"Ts_outer", var"V_bus"=var"V_bus", var"V_drop"=var"V_drop", var"field_weakening"=var"field_weakening", var"flux_assumed"=var"flux_assumed", var"w_current"=var"w_current", var"w_voltage"=var"w_voltage", var"L_filter"=var"L_filter", var"R_damping"=var"R_damping", var"T_motor"=var"T_motor")
 end
 
 function __dyad_base_analysis_spec(spec::SpoilerActuatorTransient__Spec)
   overrides = Dict{SymbolicT, SymbolicT}()
   no_namespace_model = toggle_namespacing(spec.model, false)
+  push!(overrides, no_namespace_model.T_motor => spec.var"T_motor")
   push!(overrides, no_namespace_model.V_bus => spec.var"V_bus")
   push!(overrides, no_namespace_model.V_drop => spec.var"V_drop")
   push!(overrides, no_namespace_model.field_weakening => spec.var"field_weakening")

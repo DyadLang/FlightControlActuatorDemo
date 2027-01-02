@@ -15,7 +15,7 @@ component PositionLoop@[input clk]
   "Ram speed limit"
   parameter v_max::Velocity = 0.05766
   "Motor turns in radians per meter of ram travel"
-  parameter k_screw::Real = 30872
+  parameter k_screw::Real(units = "rad/m") = 30872
 relations
   w_ref = k_screw * min(max(w_pos * (x_ref - x), -v_max), v_max)
 metadata {

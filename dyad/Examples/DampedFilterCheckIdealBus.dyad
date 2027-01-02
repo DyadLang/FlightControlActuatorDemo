@@ -1,0 +1,26 @@
+"""
+Checks the filter with the damping branch on an ideal bus.
+
+The generator and its rectifier add damping to the filter. A filter that passes only with this supply
+can oscillate on a stiff one, such as a test bench. This check has the same filter and load as
+`DampedFilterCheck`.
+"""
+example component DampedFilterCheckIdealBus
+  extends DampedFilterCheck(bus = FlightControlActuatorDemo.Components.AircraftSupply(V_nominal = V_bus, V_drop = V_drop, t_sag = 0))
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/FilterCheck.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.06,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"link_deviation": 0.01},
+        "expect": {"final": {"link_deviation": -3.995}}
+      }
+    }
+  }
+}
+end

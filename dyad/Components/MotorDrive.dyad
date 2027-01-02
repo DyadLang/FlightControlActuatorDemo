@@ -3,6 +3,9 @@ Represents a permanent-magnet motor with its inverter, sensors and sampled curre
 
 It draws from the link whatever power the motor needs. With a fast current loop that power doesn't
 depend on the link voltage, so the drive behaves as a constant-power load.
+
+The winding resistance rises with the motor temperature and the magnet flux falls. The controller keeps
+the values for 20 °C.
 """
 component MotorDrive
   "Positive DC terminal"
@@ -22,9 +25,9 @@ component MotorDrive
   "Measured link voltage"
   v_dc = RealOutput() {^v_dc}
   current_loop = SampledCurrentLoop(final Ts = Ts, w_bw = w_bw, w_filter = w_filter, V0 = V0, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m_control, m_max = m_max) {^current_loop}
-  inverter = DutyInverter(m_max = m_max) {^inverter}
+  inverter::FlightControlActuatorDemo.Interfaces.PartialInverter = DutyInverter(m_max = m_max) {^inverter}
   current_sensor = ElectricDriveDemoComponents.Components.DQCurrentSensor() {^current_sensor}
-  motor = ElectricDriveDemoComponents.Components.PMSM(i_d(initial = 0), i_q(initial = 0), J = J, p = p, Rs = Rs, Ld = Ls, Lq = Ls, psi_m = psi_m) {^motor}
+  motor = ElectricDriveDemoComponents.Components.PMSM(i_d(initial = 0), i_q(initial = 0), J = J, p = p, Rs = Rs * (1 + a_copper * (T_motor - T_ref)), Ld = Ls, Lq = Ls, psi_m = psi_m * (1 + a_magnet * (T_motor - T_ref))) {^motor}
   speed_sensor = RotationalComponents.Sensors.VelocitySensor() {^speed_sensor}
   voltage_sensor = ElectricalComponents.Analog.Sensors.VoltageSensor() {^voltage_sensor}
   "Sample period of the current loop"
@@ -49,6 +52,14 @@ component MotorDrive
   parameter J::MomentOfInertia
   "Usable part of the linear modulation range"
   parameter m_max::Real = 0.95
+  "Temperature of the winding and the magnets"
+  parameter T_motor::Temperature = 293.15
+  "Temperature at which the resistance and the flux have their given values"
+  parameter T_ref::Temperature = 293.15
+  "Relative change of the copper resistance per kelvin"
+  parameter a_copper::Real(units = "1/K") = 0.00393
+  "Relative change of the magnet flux per kelvin. A typical value for samarium-cobalt magnets"
+  parameter a_magnet::Real(units = "1/K") = -0.0004
 relations
   connect(dc_p, inverter.dc_p, voltage_sensor.p) {^id15}
   connect(dc_n, inverter.dc_n, voltage_sensor.n) {^id16}
@@ -57,15 +68,16 @@ relations
   connect(motor.shaft, shaft, speed_sensor.spline) {^id19}
   connect(motor.housing, housing) {^id20}
   connect(speed_sensor.w, w) {^id21}
-  connect(speed_sensor.w, current_loop.w) {^id22}
-  connect(voltage_sensor.v, v_dc) {^id23}
-  connect(voltage_sensor.v, current_loop.v_dc) {^id24}
-  connect(i_d_ref, current_loop.i_d_ref) {^id25}
-  connect(i_q_ref, current_loop.i_q_ref) {^id26}
-  connect(current_sensor.i_d, current_loop.i_d) {^id27}
-  connect(current_sensor.i_q, current_loop.i_q) {^id28}
-  connect(current_loop.m_d, inverter.m_d) {^id29}
-  connect(current_loop.m_q, inverter.m_q) {^id30}
+  connect(speed_sensor.w, inverter.w) {^id22}
+  connect(speed_sensor.w, current_loop.w) {^id23}
+  connect(voltage_sensor.v, v_dc) {^id24}
+  connect(voltage_sensor.v, current_loop.v_dc) {^id25}
+  connect(i_d_ref, current_loop.i_d_ref) {^id26}
+  connect(i_q_ref, current_loop.i_q_ref) {^id27}
+  connect(current_sensor.i_d, current_loop.i_d) {^id28}
+  connect(current_sensor.i_q, current_loop.i_q) {^id29}
+  connect(current_loop.m_d, inverter.m_d) {^id30}
+  connect(current_loop.m_q, inverter.m_q) {^id31}
 metadata {
   "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/MotorDrive.svg"}},
   "_links": {
@@ -219,43 +231,49 @@ metadata {
     "id21": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id22": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 980, "y": 200}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 980, "y": 400}, {"x": 510, "y": 400}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id23": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 50, "y": 600}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 980, "y": 200}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id24": {
       "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 50, "y": 600}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id25": {
+      "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 50, "y": 600}, {"x": 50, "y": 280}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id25": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id26": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id27": {
+    "id27": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id28": {
       "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 600, "y": 280}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id28": {
+    "id29": {
       "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 640, "y": 240}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id29": {
+    "id30": {
       "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 396.6, "y": 360}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id30": {
+    "id31": {
       "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 463.2, "y": 320}], "E": 2}],
         "renderStyle": "standard"

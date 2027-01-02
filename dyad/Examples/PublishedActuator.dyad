@@ -6,7 +6,7 @@ the screw and the spoiler are the same parts as in `SpoilerActuator`. There is n
 the published figure. The ram extends by 38.1 mm, which opens the spoiler to 18 degrees.
 """
 example component PublishedActuator
-  bus = FlightControlActuatorDemo.Components.AircraftSupply() {^bus}
+  bus::FlightControlActuatorDemo.Interfaces.PartialAircraftSupply = FlightControlActuatorDemo.Components.AircraftSupply() {^bus}
   ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
   filter = FlightControlActuatorDemo.Components.InputFilter(R_damping = R_damping) {^filter}
   motor_ground = ElectricalComponents.Analog.Basic.Ground() {^motor_ground}

@@ -12,11 +12,12 @@ using Libdl: Libdl
 using SynchToolkit: SynchToolkit
 
 const CONTROLLER_CODE = normpath(@__DIR__, "..", "..", "c")
-const CONTROLLER_PERIOD = 5.0e-4
+const CONTROLLER_PERIOD = 2.5e-4
 const CONTROLLER_INPUTS = (:x_ref, :x, :w, :v_dc)
 const CONTROLLER_OUTPUTS = (:i_d_ref, :i_q_ref)
 const CONTROLLER_SETTINGS = (
     :field_weakening,
+    :w_weakening,
     :w_pos,
     :w_speed,
     :v_max,
@@ -28,8 +29,6 @@ const CONTROLLER_SETTINGS = (
     :Ls,
     :psi_m,
     :m_max,
-    :w_rise,
-    :w_fall,
 )
 
 # The compiled node lives in a newer world than this code
@@ -39,7 +38,7 @@ _in_node_world(f, node, args...; kw...) =
 """
     controller_node()
 
-Compile `OuterController` to one step function, on one 2 kHz clock.
+Compile `OuterController` to one step function, on one clock with the period `CONTROLLER_PERIOD`.
 """
 function controller_node()
     controller = ModelingToolkit.toggle_namespacing(
@@ -94,7 +93,7 @@ function generate_controller_code(dir = CONTROLLER_CODE)
     end
     Config = last(node.input_types.parameters)
     config = _in_node_world(Config, node)
-    # The exporter changes some names, such as `w_fall`
+    # The exporter changes some names
     c_name = SynchToolkit.SynchJulia.mangle_ident
     fields = [
         "    .$(c_name(f)) = $(getfield(config, f)),"
@@ -107,7 +106,9 @@ function generate_controller_code(dir = CONTROLLER_CODE)
     write(
         joinpath(dir, "actuator_controller_config.c"),
         """
-        /* Default parameters of the Dyad component OuterController. */
+        /* Default parameters of the Dyad component OuterController. They are not the settings of
+         * the recommended design, which has field_weakening = true and psi_m = 1.03 * 0.0149.
+         * The actuator model sets these with actuator_controller_configure. Do the same in a drive. */
         #include "actuator_controller.h"
 
         Config actuator_controller_config(void) {
@@ -247,6 +248,7 @@ function GeneratedOuterController(;
         name,
         Ts,
         field_weakening,
+        w_weakening,
         w_pos,
         w_speed,
         v_max,
@@ -258,8 +260,6 @@ function GeneratedOuterController(;
         Ls,
         psi_m,
         m_max,
-        w_rise,
-        w_fall,
     )
     Ts ≈ CONTROLLER_PERIOD || error(
         "The C in c/ was generated for a period of $CONTROLLER_PERIOD s, not $Ts s. " *
@@ -273,6 +273,7 @@ function GeneratedOuterController(;
     @variables i_d_ref(t) [output = true] i_q_ref(t) [output = true] ready(t) done(t)
     values = [
         ifelse(field_weakening, 1.0, 0.0),
+        w_weakening,
         w_pos,
         w_speed,
         v_max,
@@ -284,8 +285,6 @@ function GeneratedOuterController(;
         Ls,
         psi_m,
         m_max,
-        w_rise,
-        w_fall,
     ]
     @parameters settings[1:length(CONTROLLER_SETTINGS)] = values
     @parameters (session::ControllerSession) = ControllerSession() [tunable = false]

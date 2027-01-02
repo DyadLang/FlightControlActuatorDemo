@@ -1,79 +1,67 @@
 # Technical notes: supply stability of an electric spoiler actuator
 
-The numbers come from the saved runs in `runs/`, with their names in `code style`.
+## The first oscillation
 
-## The mechanism
-
-A drive with a fast current loop holds its power. If the link voltage V falls, the current rises. The drive behaves like a negative resistance of −V²/P and cancels the damping of the input filter. For an ideal constant-power load, the filter becomes unstable above
+A drive with a fast current loop holds its power. If the link voltage V falls, the current rises. The drive behaves like a negative resistance of −V²/P and cancels the damping of the input filter. The filter becomes unstable above
 
 ```
 P_max = R · C · V² / L
 ```
 
-where R is the series resistance, C the capacitance and L the inductance of the filter. The published filter (0.22 Ω, 25 µF, 300 µH) has a limit of 1.3 kW at 270 V. While the motor accelerates, the drive takes up to 4123 W. The link then oscillates at about 1.8 kHz, between 165 V and 369 V (`published`).
+where R is the series resistance, C the capacitance and L the inductance of the filter. This is 1.3 kW for the published filter at 270 V. The drive takes up to 4518 W.
 
-At 1.8 kHz, the sampled current loop is not an ideal load, so the formula is not a design criterion.
+With twice the inductance, the published filter lets the link move 105 V from the bus. A branch of 75 µF and 2 Ω decreases this to 5.7 V. The limits of 6 V, 10 ms and 60 V come from MIL-STD-704F. Here, they apply inside the equipment, and the 6 V include the voltage drop of the filter.
 
-## Designs for the acceleration
+## The second oscillation
 
-Largest deviation of the link from a constant 270 V bus, while the motor accelerates:
+The usual check replaces the drive with a constant-power load. At 200 V, the damped filter passes it with up to 4 times the published inductance, and with up to 2.5 times on an ideal bus, which adds no damping (`margin_check*`).
 
-| Design | Nominal | Twice the inductance |
-|---|---|---|
-| Published filter | 105.0 V | 173.5 V |
-| Current loop at 1 kHz instead of 2 kHz | 11.8 V | 108.2 V |
-| 0.65 Ω in series | 17.6 V | 29.8 V |
-| Slow voltage measurement in the drive, 600 rad/s | 10.8 V | 13.1 V |
-| Branch of 100 µF and 1.5 Ω | **4.6 V** | **5.8 V** |
+After a fault, the standard permits a low bus voltage for up to 7 s. We use 200 V. The complete actuator then needs field weakening. It adds a negative d-axis current, and without it the ram slows to 43.5 mm/s. Late in the sag, the air load is highest and the motor reaches its current limit of 22.29 A. From there, a lower link voltage leaves less current for the torque, so the power **follows the voltage**. The hold of 0.5 ms and the current loop delay the power by about 0.4 ms, more than a third of a period. The filter then loses its damping.
 
-The resistor mainly causes a voltage drop. With the slow measurement, the drive uses an old voltage when the bus falls, and the link changes by 198 V (`voltage_filter_sag`).
+In `cause_slow`, with twice the inductance, the oscillation starts 17 ms after the motor reaches its limit. With a limit of 24.5 A, the motor needs only 22.9 A, and the link is stable. This case is close to the limit: with 3 % less air load, 0.4 V remain.
 
-The limits come from MIL-STD-704F, and here they apply inside the equipment. 6 V is the ripple amplitude on a 270 V bus. 10 ms and 60 V come from the envelope of a normal transient.
+Without a computing delay, the link oscillates from 1.6 to 3.25 times the published inductance, at **half the sample rate**.
 
-## Field weakening adds a second oscillation
+## Which correction?
 
-At 200 V, the motor needs field weakening to keep its rate. Without it, the rate falls to 44 mm/s. But it calculates the d-axis current from the link voltage.
+The table shows which limit the design misses for more than 10 ms (an oscillation counts as one transient), with up to twice the inductance and an averaged inverter: the link (6 V) or the ram speed (54.8 mm/s). "All" combines the three columns before it.
 
-With twice the inductance, a 75 µF branch is stable at 270 V (`cause_270V`). In the sag, the same filter is calm at first. In the last 3 mm, where the air load is highest, it oscillates by 10.7 V (`cause_unfiltered`). The frequency is 1.0 kHz, which is half the sample rate of the outer controller. Two changes show the cause:
+| Design | Nominal | Four pole pairs, capacitors 20 % low | 10 % more air load | Delay of one sample | All |
+|---|---|---|---|---|---|
+| 0.5 ms, no change | link | link | link | meets it | link, speed for 60 ms |
+| 0.5 ms, limit 24.5 A | meets it | meets it | meets it | meets it | link |
+| 0.5 ms, branch of 150 µF | meets it | meets it | meets it | meets it | speed for 21 ms |
+| 0.25 ms | meets it | meets it | meets it | meets it | link, speed for 63 ms |
+| 0.05 ms | meets it | meets it | meets it | meets it | speed for 15 ms |
+| **0.25 ms, 100 µF and 200 µF** | meets it | meets it | meets it | meets it | speed for 16 ms |
 
-- Without field weakening, the deviation is 2.2 V, but the ram is too slow.
-- With a filter only on the voltage that field weakening reads, it is 3.0 V, at the full rate (`cause_filtered`).
+Up to four times the inductance, only the last two designs have no oscillation above 1 V in any column. **The switching inverter decides between the last two.**
 
-A filter with one bandwidth is not sufficient. At 500 rad/s, the current is late when the bus falls, and the rate drops to 52.6 mm/s. At 3000 rad/s, the rate is still too low after an early sag (54.67 mm/s), and a motor with four pole pairs oscillates for 367 ms.
+## Inverter that switches
 
-The design uses a filter with two speeds. It follows a falling voltage at once and a rising voltage at 1000 rad/s. The samples of the oscillation are alternately low and high. After a low sample, the output recovers by only 39 % before the next one, so field weakening reads a smaller oscillation. The cost: after a short dip, from noise or at the start of a sag, the output is too low for some milliseconds. Field weakening then takes more current than necessary, and the ram is slower.
+With a controller at 0.05 ms, the small filter is stable. But its voltage drop of 3 V and its ripple together are 7.9 V, and 7.3 V with nominal parts.
 
-For the branch, we used a stricter rule: no transient above 6 V in the acceleration or late in the sag. The smallest is then 100 µF. The requirement alone also permits 50 µF with nominal capacitors (`sag_2L_50uF`).
+**A filter sized for the ripple oscillates too.** A filter capacitor of 50 µF and a branch of 80 µF, both 20 % low, pass the usual check with twice the inductance, also on an ideal bus. Their drop and ripple are 5.6 V. But with a sample every 0.25 ms, a delay of one sample and 10 % more air load, the link oscillates by 7.4 V at 850 Hz, and by 8.8 V on an ideal bus (`ripple_sized_*`). With a higher current limit, without the delay or at 0.05 ms, the link is stable with both supplies. With the switching inverter, it moves 13.1 V from the bus, and 8.4 V with a dead time of 1 µs, which adds damping.
 
-## Transients
+**A rule of 6 dB** between the impedances of filter and load rejects this filter with twice the inductance (1.7 dB). It accepts the filter with the published inductance (6.6 dB), but on an ideal bus the link then oscillates by 8.6 V.
 
-The link leaves the 6 V band for 1.8 ms when the bus falls by 70 V in 1 ms. The largest deviation is 9.0 V. Over other sag times, bus voltages of 250 V to 280 V, twice the inductance and low capacitors, the worst values are 5.8 ms, 24.1 V and a rate of 54.83 mm/s. The requirement is 54.78 mm/s.
+**The flux setting decides if the motor reaches its limit.** The controllers assume 3 % more flux than nominal. This keeps voltage in reserve, and it takes current. With the nominal value, the same filter is stable (5.7 V with the switching inverter), except on an ideal bus with a motor at 120 °C and 2 % less flux (8.8 V). But without the reserve, a motor at −40 °C with 2 % more flux is too slow for 23 ms with all tolerances, against 4 ms (`*flux*`).
 
-## What surprised us
+**A filter capacitor of 100 µF and a branch of 200 µF with 2 Ω keep the link within 6 V in each case**, also at other speeds and temperatures. With twice the inductance, capacitors 20 % low, 10 % more air load and a delay of one sample, the largest deviation late in the sag is 4.2 V to 4.8 V with four, five or six pole pairs, without dead time and with 1 µs. The small filter gives 7.5 V to 9.3 V. With 1 µs, 80 µF and 160 µF give 5.3 V. Two capacitors of 60 µF at 0.05 ms have no margin: up to 6.0 V.
 
-- **More capacitance was the wrong solution.** An earlier version used 150 µF and no voltage filter. It was stable with five pole pairs, but with four, the link oscillated for 299 ms.
-- **The sag time matters.** Two earlier versions met the requirement only at the saved sag times. In one, all these sags started exactly at a sample of the controller.
+With 0.5 ms, the ram is not always fast enough. The cost is 300 µF instead of 100 µF.
 
 ## Limits of the design
 
-- **Pole pairs.** The model assumes five, because the source gives no number. With four, the rate is only 53.7 mm/s. With three and the worst filter values, the link also oscillates.
-- **Magnet flux.** With 1 % more flux, the lowest rate is 54.82 mm/s. With 2 %, it is 54.55 mm/s, which is too low.
-- **Fall time.** If the bus falls in 0.2 ms instead of 1 ms, the link goes 55 V from the bus, and the rate drops to 54.67 mm/s.
-- **Margin to 6 V.** It is small (5.9 V during the acceleration, with low capacitors). A real bus and switching ripple can decrease it.
-- **Heat.** Late in the stroke, field weakening increases the copper loss from 42 W to 171 W.
+- **Ram speed.** With all tolerances, the ram needs the nominal motor inductance and five or six pole pairs. With 10 % less inductance, it reaches 54.0 mm/s and is too slow for 39 ms. With four pole pairs, this is 14 ms, and 112 ms if the dead time is not compensated. With 2 % more flux at −40 °C, it is too slow for 92 ms if the dead time is not compensated. With 2 % less flux at 120 °C on an ideal bus, this is 15 ms.
+- **Depth of the sag.** 200 V is our choice. At 202.5 V, `cause_slow` is stable, and the filter sized for the ripple is stable at 205 V with the generator, and at 207.5 V on an ideal bus. At 195 V, the recommended ram is too slow for 38 ms with all tolerances. Its link is stable down to 190 V.
+- **Not in the model:** core loss and magnetic saturation. Each one increases the current, and saturation decreases the inductance.
 
 ## Comparison with published data
 
-The published simulation of this actuator shows a link voltage between about 145 V and 385 V. With the same controller, this model gives 138 V to 386 V.
-
-For a laboratory test of another drive behind an LC filter, the model gives 35.3 Hz against 32.4 Hz measured. The filter mainly sets this frequency. The simulated swing is larger. Two tests with a stabilizing control do not agree, and the reason is unknown.
-
-The test supports the mechanism, but at a frequency about 50 times lower and without field weakening. No measured data for the link voltage of the spoiler actuator.
+On an ideal bus, the published simulation shows an oscillation between about 145 V and 385 V. The model gives 138 V to 386 V, with no fit. The generator and the rectifier add damping: 214 V to 350 V published, 223 V to 341 V here. For a laboratory test of another drive behind an LC filter, the model gives 35.3 Hz against 32.4 Hz measured. Two other tests do not agree. We found no measured data for the second oscillation.
 
 ## Next steps
 
-None of these steps is done.
-
-1. **Measure the impedance of the filter and the drive at the link, with field weakening on.**
-2. **Get the pole number and the flux tolerance of the motor.** They decide whether the ram can keep 95 % of its speed in the sag.
-3. **Add the capacitor and winding temperatures.** They show how long the actuator can operate in a sag.
+1. **Measure the link voltage in a sag to 200 V** under the conditions of the filter sized for the ripple: five pole pairs, 40 µF and 64 µF, twice the inductance, 10 % more load, 0.25 ms with a delay of one sample, and a flux setting 3 % above nominal. Compensate the dead time. First check that the motor stays at its current limit. The link must then oscillate near 850 Hz. This must stop with a higher limit, with the nominal flux setting or with the recommended capacitors.
+2. **Calculate the ripple current and the mass of the capacitors.**

@@ -6,14 +6,7 @@ the ripple by about 40 dB. `damping_resistor` is the only part that is there to 
 own resonance, near 1.8 kHz.
 """
 component InputFilter
-  "Positive terminal on the bus side"
-  bus_p = Pin() {^bus_p}
-  "Negative terminal on the bus side"
-  bus_n = Pin() {^bus_n}
-  "Positive terminal on the drive side, called the link"
-  link_p = Pin() {^link_p}
-  "Negative terminal on the drive side"
-  link_n = Pin() {^link_n}
+  extends FlightControlActuatorDemo.Interfaces.PartialInputFilter()
   damping_resistor = ElectricalComponents.Analog.Basic.Resistor(R = R_damping) {^damping_resistor}
   inductor = ElectricalComponents.Analog.Basic.Inductor(L = L, i(initial = I0)) {^inductor}
   winding_resistance = ElectricalComponents.Analog.Basic.Resistor(R = R_winding) {^winding_resistance}
@@ -33,54 +26,19 @@ component InputFilter
   parameter V0::Voltage = 270
   "Initial inductor current"
   parameter I0::Current = 0
-  "Voltage at the drive"
-  variable v_link::Voltage
   "Power lost in the filter"
   variable P_loss::Power
 relations
-  connect(bus_p, damping_resistor.p) {^id10}
-  connect(damping_resistor.n, inductor.p) {^id11}
-  connect(inductor.n, winding_resistance.p) {^id12}
-  connect(winding_resistance.n, capacitor.p, link_p) {^id13}
-  connect(capacitor.n, capacitor_resistance.p) {^id14}
-  connect(capacitor_resistance.n, bus_n, link_n) {^id15}
-  v_link = link_p.v - link_n.v
+  connect(bus_p, damping_resistor.p) {^id6}
+  connect(damping_resistor.n, inductor.p) {^id7}
+  connect(inductor.n, winding_resistance.p) {^id8}
+  connect(winding_resistance.n, capacitor.p, link_p) {^id9}
+  connect(capacitor.n, capacitor_resistance.p) {^id10}
+  connect(capacitor_resistance.n, bus_n, link_n) {^id11}
   P_loss = damping_resistor.v * damping_resistor.i + winding_resistance.v * winding_resistance.i + capacitor_resistance.v * capacitor_resistance.i
 metadata {
   "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/InputFilter.svg"}},
   "_links": {
-    "bus_p": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0},
-          "diagram": {"iconName": "pos", "x1": -30, "y1": 170, "x2": 30, "y2": 230, "rot": 0}
-        }
-      }
-    },
-    "bus_n": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0},
-          "diagram": {"iconName": "neg", "x1": -30, "y1": 770, "x2": 30, "y2": 830, "rot": 0}
-        }
-      }
-    },
-    "link_p": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0},
-          "diagram": {"iconName": "pos", "x1": 970, "y1": 170, "x2": 1030, "y2": 230, "rot": 0}
-        }
-      }
-    },
-    "link_n": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0},
-          "diagram": {"iconName": "neg", "x1": 970, "y1": 770, "x2": 1030, "y2": 830, "rot": 0}
-        }
-      }
-    },
     "damping_resistor": {
       "Dyad": {
         "placement": {
@@ -116,10 +74,10 @@ metadata {
         }
       }
     },
-    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id11": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id12": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id13": {
+    "id6": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id7": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id8": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id9": {
       "Dyad": {
         "edges": [
           {"S": 1, "M": [], "E": -1},
@@ -130,8 +88,8 @@ metadata {
         "renderStyle": "standard"
       }
     },
-    "id14": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id15": {
+    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id11": {
       "Dyad": {
         "edges": [
           {"S": 1, "M": [], "E": -1},

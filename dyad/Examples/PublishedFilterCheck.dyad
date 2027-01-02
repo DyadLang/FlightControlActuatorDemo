@@ -1,0 +1,79 @@
+"""
+Checks the published input filter with an ideal constant-power load instead of the drive.
+
+This is the usual check when the controller isn't known yet. The load takes the largest power of the
+actuator, `P`. The supply is the same as in the actuator.
+"""
+example component PublishedFilterCheck
+  bus::FlightControlActuatorDemo.Interfaces.PartialAircraftSupply = FlightControlActuatorDemo.Components.GeneratorSupply(V_nominal = V_bus, V_drop = V_drop, t_sag = 0) {^bus}
+  filter::FlightControlActuatorDemo.Interfaces.PartialInputFilter = FlightControlActuatorDemo.Components.InputFilter(L = L_filter, C = C_filter, V0 = V_bus) {^filter}
+  load = FlightControlActuatorDemo.Components.ConstantPowerLoad(P = P) {^load}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+  "Bus voltage"
+  parameter V_bus::Voltage = 270
+  "Fall in bus voltage before the load starts"
+  parameter V_drop::Voltage = 0
+  "Power of the load"
+  parameter P::Power = 4600
+  "Filter inductance"
+  parameter L_filter::Inductance = 300e-6
+  "Filter capacitance"
+  parameter C_filter::Capacitance = 25e-6
+  "Link voltage above or below the bus"
+  variable link_deviation::Voltage
+relations
+  connect(bus.dc_p, filter.bus_p) {^id5}
+  connect(bus.dc_n, filter.bus_n) {^id6}
+  connect(filter.link_p, load.p) {^id7}
+  connect(filter.link_n, load.n) {^id8}
+  connect(bus.dc_n, ground.g) {^id9}
+  link_deviation = filter.v_link - bus.v
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/FilterCheck.svg"},
+    "tests": {
+      "case1": {"stop": 0.06, "solver": "AutoImplicit", "abstol": 1e-06, "reltol": 1e-06}
+    }
+  },
+  "_links": {
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 100, "y1": 520, "x2": 260, "y2": 680, "rot": 0}
+        }
+      }
+    },
+    "filter": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 390, "y1": 520, "x2": 550, "y2": 680, "rot": 0}
+        }
+      }
+    },
+    "load": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 680, "y1": 520, "x2": 840, "y2": 680, "rot": 0}
+        }
+      }
+    },
+    "ground": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 280, "y1": 730, "x2": 340, "y2": 790, "rot": 0}
+        }
+      }
+    },
+    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id6": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id7": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id8": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id9": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 310, "y": 648}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

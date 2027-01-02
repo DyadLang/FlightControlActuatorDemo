@@ -10,9 +10,9 @@ component DampedInputFilter
   branch_resistor = ElectricalComponents.Analog.Basic.Resistor(R = R_branch) {^branch_resistor}
   branch_capacitor = ElectricalComponents.Analog.Basic.Capacitor(C = C_branch, v(initial = V0)) {^branch_capacitor}
   "Capacitance of the damping branch"
-  parameter C_branch::Capacitance = 100e-6
+  parameter C_branch::Capacitance = 75e-6
   "Resistance of the damping branch"
-  parameter R_branch::Resistance = 1.5
+  parameter R_branch::Resistance = 2
   "Power lost in the damping branch"
   variable P_branch::Power
 relations

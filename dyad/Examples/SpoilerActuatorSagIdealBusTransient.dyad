@@ -1,0 +1,42 @@
+"Runs one closing stroke in a sag of an ideal bus."
+analysis SpoilerActuatorSagIdealBusTransient
+  extends TransientAnalysis(stop = 0.8, abstol = 1e-6, reltol = 1e-6)
+  "Sample period of the outer controller"
+  structural parameter Ts_outer::Real = 5e-5
+  "Applies the results of the outer controller one sample later"
+  structural parameter next_tick::Boolean = false
+  "Nominal bus voltage"
+  parameter V_bus::Voltage = 270
+  "Fall in bus voltage during the sag"
+  parameter V_drop::Voltage = 70
+  "Time at which the sag starts"
+  parameter t_sag::Time = 0.35
+  "Time in which the bus voltage falls"
+  parameter t_edge::Time = 1e-3
+  "Turns field weakening on"
+  parameter field_weakening::Boolean = true
+  "Motor flux above its nominal value, as a fraction"
+  parameter flux_error::Real = 0
+  "Magnet flux that the controllers assume, relative to nominal"
+  parameter flux_assumed::Real = 1.03
+  "Number of pole pairs"
+  parameter p::Real = 5
+  "Filter inductance"
+  parameter L_filter::Inductance = 300e-6
+  "Filter capacitance"
+  parameter C_filter::Capacitance = 25e-6
+  "Capacitance of the damping branch"
+  parameter C_branch::Capacitance = 75e-6
+  "Resistance of the damping branch"
+  parameter R_branch::Resistance = 2
+  "Temperature of the winding and the magnets"
+  parameter T_motor::Temperature = 293.15
+  "Air load, relative to the published one"
+  parameter air_load::Real = 1
+  "Limit on the phase current reference, peak"
+  parameter i_limit::Current = 22.29
+  "Ram speed limit"
+  parameter v_limit::Velocity = 0.05766
+  model = SpoilerActuatorSagIdealBus(next_tick = next_tick, air_load = air_load, i_limit = i_limit, v_limit = v_limit, Ts_outer = Ts_outer, T_motor = T_motor, V_bus = V_bus, V_drop = V_drop, t_sag = t_sag, t_edge = t_edge, field_weakening = field_weakening, flux_error = flux_error, flux_assumed = flux_assumed, p = p, L_filter = L_filter, C_filter = C_filter, C_branch = C_branch, R_branch = R_branch)
+relations
+end

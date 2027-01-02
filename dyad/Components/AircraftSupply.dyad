@@ -1,47 +1,14 @@
 """
-Supplies a DC voltage with an optional sag.
+Supplies the voltage of the profile, whatever the current.
 
-An ideal source holds `V_nominal` and falls by `V_drop` at `t_sag`, in a ramp that takes `t_edge`.
-The source has no impedance, so the voltage doesn't depend on the current drawn.
+The source has no impedance. `GeneratorSupply` models the published source behind the bus.
 """
 component AircraftSupply
-  "Positive terminal"
-  dc_p = Pin() {^dc_p}
-  "Negative terminal"
-  dc_n = Pin() {^dc_n}
-  "Normal voltage"
-  parameter V_nominal::Voltage = 270
-  "Fall in voltage during the sag"
-  parameter V_drop::Voltage = 0
-  "Start of the sag"
-  parameter t_sag::Time = 0.5
-  "Time in which the voltage falls"
-  parameter t_edge::Time = 1e-3
-  "Supply voltage"
-  variable v::Voltage
+  extends FlightControlActuatorDemo.Interfaces.PartialAircraftSupply()
 relations
-  v = V_nominal - V_drop * min(max((time - t_sag) / t_edge, 0), 1)
-  dc_p.v - dc_n.v = v
+  v = profile.y
   dc_p.i + dc_n.i = 0
 metadata {
-  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/AircraftSupply.svg"}},
-  "_links": {
-    "dc_p": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0},
-          "diagram": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0}
-        }
-      }
-    },
-    "dc_n": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0},
-          "diagram": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0}
-        }
-      }
-    }
-  }
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/AircraftSupply.svg"}}
 }
 end

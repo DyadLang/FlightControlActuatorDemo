@@ -1,48 +1,79 @@
-== GROUP Generated
-Test Summary:               | Total  Time
-`FlightControlActuatorDemo` |     0  0.0s
-Test Summary:                          | Total  Time
-`FlightControlActuatorDemo.Components` |     0  0.0s
+Dyad 3.6.0, 2027-01-02. Each group ran in its own process, with GROUP=name julia test/runtests.jl.
+
+== Generated: exit 0
 Test Summary:                        | Pass  Total     Time
-`FlightControlActuatorDemo.Examples` |   16     16  2m03.9s
-exit 0
-== GROUP Link
-Test Summary:                            | Pass  Total     Time
-Five designs while the motor accelerates |   10     10  1m33.1s
-Test Summary:           | Pass  Total  Time
-Closing stroke at 270 V |    7      7  9.4s
-Test Summary:                                  | Pass  Total  Time
-The ram stops with twice the filter inductance |    1      1  9.2s
-exit 0
-== GROUP Sag
-Test Summary:                        | Pass  Total   Time
-Sag to 200 V without field weakening |    5      5  41.3s
+`FlightControlActuatorDemo.Examples` |   32     32  3m15.9s
 Test Summary:                     | Pass  Total   Time
-The recommended design in the sag |   12     12  25.4s
-Test Summary:                            | Pass  Total   Time
-A filter on all uses of the link voltage |    2      2  10.9s
+`FlightControlActuatorDemo.Tests` |    7      7  24.4s
+
+== Link: exit 0
+Test Summary:                            | Pass  Total     Time
+Five designs while the motor accelerates |    9      9  1m30.7s
+Test Summary:                              | Pass  Total  Time
+The usual check with a constant-power load |    4      4  7.2s
+Test Summary:           | Pass  Total   Time
+Closing stroke at 270 V |    8      8  10.6s
+Test Summary:                                  | Pass  Total  Time
+The ram stops with twice the filter inductance |    1      1  8.9s
+
+== Sag: exit 0
 Test Summary:                        | Pass  Total   Time
-Field weakening and the input filter |    8      8  45.8s
+Sag to 200 V without field weakening |    5      5  43.2s
+Test Summary:                     | Pass  Total   Time
+The recommended design in the sag |   20     20  50.8s
+Test Summary:                            | Pass  Total   Time
+A filter on all uses of the link voltage |    2      2  11.4s
+Test Summary:                    | Pass  Total   Time
+The sag without a damping branch |    3      3  28.6s
+Test Summary:                        | Pass  Total   Time
+Field weakening and the input filter |    5      5  30.1s
+Test Summary:                 | Pass  Total   Time
+The supply changes the result |    6      6  45.8s
 Test Summary:                             | Pass  Total   Time
-The number of pole pairs is an assumption |    5      5  28.5s
-exit 0
-== GROUP Corners
+The number of pole pairs is an assumption |    6      6  33.1s
+
+== Corners: exit 0
 Test Summary:                                   | Pass  Total     Time
-Sags at other times and from other bus voltages |   18     18  1m42.1s
-Test Summary:                | Pass  Total   Time
-Flux above and below nominal |    6      6  26.8s
-exit 0
-== GROUP Data
+Sags at other times and from other bus voltages |    9      9  1m37.8s
+Test Summary:      | Pass  Total   Time
+Cold and hot motor |    4      4  37.4s
+Test Summary:                                                                  | Pass  Total     Time
+The slow controller makes the link oscillate at the current limit of the motor |    8      8  1m20.3s
+Test Summary:                                                                       | Pass  Total     Time
+A filter sized for the ripple passes the usual check and oscillates in the actuator |   17     17  3m00.1s
+Test Summary:                                                            | Pass  Total     Time
+With all tolerances, two designs are stable at four times the inductance |   15     15  3m16.6s
+
+== Data: exit 0
 Test Summary:                                | Pass  Total   Time
 Published simulation of the spoiler actuator |    4      4  10.2s
+Test Summary:                                             | Pass  Total  Time
+Published simulation with the generator and the rectifier |    9      9  6.9s
 Test Summary:                                       | Pass  Total   Time
-Measured oscillation of a drive behind an LC filter |    4      4  25.5s
-exit 0
-== GROUP Code
-Test Summary:                                       | Pass  Total   Time
-Generated C closes the spoiler like the Dyad blocks |    2      2  54.4s
+Measured oscillation of a drive behind an LC filter |    4      4  24.5s
+
+== Switching: exit 0
+Test Summary:                                                                  | Pass  Total     Time
+The switching inverter moves the ram like the averaged one and adds the ripple |    6      6  1m46.1s
+Test Summary:                                                                  | Pass  Total     Time
+Only the recommended filter keeps the voltage with its ripple within the limit |    3      3  2m00.9s
+
+== Parts: exit 0
+Test Summary:                                                                           | Pass  Total  Time
+The dead time takes the calculated voltage from the motor, and the duty cycles are held |    6      6  9.6s
+Test Summary:                                                 | Pass  Total   Time
+The controller reacts at the next sample, or one sample later |    4      4  20.9s
+Test Summary:                                                 | Pass  Total  Time
+The regulator holds the bus, apart from the drop in the cable |    2      2  5.1s
+Test Summary:                                      | Pass  Total   Time
+The model shows if a design misses the requirement |    6      6  38.9s
+Test Summary:                                                                     | Pass  Total     Time
+Each analysis of the recommended design has the same capacitors and sample period |    3      3  1m16.6s
+
+== Code: exit 0
+Test Summary:                                          | Pass  Total     Time
+Generated C controls the actuator like the Dyad blocks |    9      9  1m07.4s
 Test Summary:                                      | Pass  Total  Time
 The C runs only at the period it was generated for |    1      1  0.3s
 Test Summary:                           | Pass  Total   Time
-The committed C matches the Dyad source |    9      9  20.0s
-exit 0
+The committed C matches the Dyad source |    9      9  17.8s

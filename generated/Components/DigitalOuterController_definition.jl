@@ -5,27 +5,30 @@
 
 
 @doc Markdown.doc"""
-   DigitalOuterController(; name, generated_c, Ts, field_weakening, w_rise, w_fall, w_pos, w_speed, v_max, i_max, k_screw, J_total, p, Rs, Ls, psi_m, m_max, __overrides)
+   DigitalOuterController(; name, next_tick, Ts, field_weakening, w_weakening, w_pos, w_speed, v_max, i_max, k_screw, J_total, p, Rs, Ls, psi_m, m_max, __overrides)
 
 Runs the outer controller as it runs on the actuator, with clock, samplers and holds.
 
-The clock has the period `Ts`. There is one sampler per input, `OuterController` or its generated
-C, and a hold on each output.
+The clock has the period `Ts`. There is one sampler per input and a hold on each output. The part
+`core` computes the references: `OuterController`, or its generated C in `CompiledOuterController`.
+
+By default, each result leaves at its own tick. The current loop then needs about 50 µs to follow it.
+With `next_tick`, the two delay blocks hold each result for one period. The delay of a real processor
+is between these two.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `generated_c`         | Runs the C generated from `OuterController` instead of the Dyad blocks                         | --  |   false |
-| `Ts`         | Sample period                         | --  |   5e-4 |
+| `next_tick`         | Applies each result one period later                         | --  |   false |
+| `Ts`         | Sample period                         | --  |   5e-5 |
 | `field_weakening`         | Turns field weakening on                         | --  |   false |
-| `w_rise`         | Bandwidth of the voltage filter of field weakening while the link voltage rises                         | rad/s  |   1000 |
-| `w_fall`         | Bandwidth of the voltage filter of field weakening while the link voltage falls                         | rad/s  |   1e6 |
+| `w_weakening`         | Bandwidth of the filter on the voltage that field weakening reads. The default is no filter                         | rad/s  |   1e6 |
 | `w_pos`         | Position-loop bandwidth                         | rad/s  |   40.6 |
 | `w_speed`         | Speed-loop bandwidth                         | rad/s  |   2 * pi * 100 |
 | `v_max`         | Ram speed limit                         | m/s  |   0.05766 |
 | `i_max`         | Largest peak phase current reference                         | A  |   22.29 |
-| `k_screw`         | Motor turns in radians per meter of ram travel                         | --  |   30872 |
+| `k_screw`         | Motor turns in radians per meter of ram travel                         | rad/m  |   30872 |
 | `J_total`         | Inertia at the motor shaft, including everything it moves                         | kg.m2  |   2.774e-5 |
 | `p`         | Number of pole pairs                         | --  |   5 |
 | `Rs`         | Phase resistance                         | Ω  |   0.25 |
@@ -42,7 +45,7 @@ C, and a hold on each output.
  * `i_d_ref` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `i_q_ref` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function DigitalOuterController(; name = nothing, var"generated_c"=false, var"Ts"=0.0005, var"field_weakening"=false, var"w_rise"=Float64(1000), var"w_fall"=Float64(1000000.0), var"w_pos"=40.6, var"w_speed"=2 * pi * 100, var"v_max"=0.05766, var"i_max"=22.29, var"k_screw"=Float64(30872), var"J_total"=0.00002774, var"p"=Float64(5), var"Rs"=0.25, var"Ls"=0.000225, var"psi_m"=0.0149, var"m_max"=0.95, __overrides = Dict{String, Any}())
+@component function DigitalOuterController(; name = nothing, var"next_tick"=false, var"Ts"=0.00005, var"field_weakening"=false, var"w_weakening"=Float64(1000000.0), var"w_pos"=40.6, var"w_speed"=2 * pi * 100, var"v_max"=0.05766, var"i_max"=22.29, var"k_screw"=Float64(30872), var"J_total"=0.00002774, var"p"=Float64(5), var"Rs"=0.25, var"Ls"=0.000225, var"psi_m"=0.0149, var"m_max"=0.95, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -61,11 +64,10 @@ C, and a hold on each output.
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "generated_c") && (generated_c = pop!(__overrides, "generated_c"))
+  haskey(__overrides, "next_tick") && (next_tick = pop!(__overrides, "next_tick"))
   haskey(__overrides, "Ts") && (Ts = pop!(__overrides, "Ts"))
   haskey(__overrides, "field_weakening") && (field_weakening = pop!(__overrides, "field_weakening"))
-  haskey(__overrides, "w_rise") && (w_rise = pop!(__overrides, "w_rise"))
-  haskey(__overrides, "w_fall") && (w_fall = pop!(__overrides, "w_fall"))
+  haskey(__overrides, "w_weakening") && (w_weakening = pop!(__overrides, "w_weakening"))
   haskey(__overrides, "w_pos") && (w_pos = pop!(__overrides, "w_pos"))
   haskey(__overrides, "w_speed") && (w_speed = pop!(__overrides, "w_speed"))
   haskey(__overrides, "v_max") && (v_max = pop!(__overrides, "v_max"))
@@ -94,12 +96,9 @@ C, and a hold on each output.
   __local__field_weakening = field_weakening
   append!(__params, @parameters (field_weakening::Bool), [description = "Turns field weakening on"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, field_weakening, __local__field_weakening)
-  __local__w_rise = w_rise
-  append!(__params, @parameters (w_rise::Real), [description = "Bandwidth of the voltage filter of field weakening while the link voltage rises"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_rise, __local__w_rise)
-  __local__w_fall = w_fall
-  append!(__params, @parameters (w_fall::Real), [description = "Bandwidth of the voltage filter of field weakening while the link voltage falls"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_fall, __local__w_fall)
+  __local__w_weakening = w_weakening
+  append!(__params, @parameters (w_weakening::Real), [description = "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_weakening, __local__w_weakening)
   __local__w_pos = w_pos
   append!(__params, @parameters (w_pos::Real), [description = "Position-loop bandwidth"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_pos, __local__w_pos)
@@ -157,32 +156,31 @@ C, and a hold on each output.
   push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=Ts, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent sample_x_ref of type DiscreteComponents.Sampler
   __sub_sample_x_ref_overrides = __pop_subcomponent_overrides!(__overrides, "sample_x_ref")
-  push!(__systems, @named sample_x_ref = DiscreteComponents.Sampler(; __overrides = __sub_sample_x_ref_overrides))
+  push!(__systems, @named sample_x_ref = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_x_ref_overrides))
   # Subcomponent sample_x of type DiscreteComponents.Sampler
   __sub_sample_x_overrides = __pop_subcomponent_overrides!(__overrides, "sample_x")
-  push!(__systems, @named sample_x = DiscreteComponents.Sampler(; __overrides = __sub_sample_x_overrides))
+  push!(__systems, @named sample_x = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_x_overrides))
   # Subcomponent sample_w of type DiscreteComponents.Sampler
   __sub_sample_w_overrides = __pop_subcomponent_overrides!(__overrides, "sample_w")
-  push!(__systems, @named sample_w = DiscreteComponents.Sampler(; __overrides = __sub_sample_w_overrides))
+  push!(__systems, @named sample_w = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_w_overrides))
   # Subcomponent sample_v_dc of type DiscreteComponents.Sampler
   __sub_sample_v_dc_overrides = __pop_subcomponent_overrides!(__overrides, "sample_v_dc")
-  push!(__systems, @named sample_v_dc = DiscreteComponents.Sampler(; __overrides = __sub_sample_v_dc_overrides))
+  push!(__systems, @named sample_v_dc = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_v_dc_overrides))
   # Subcomponent core of type FlightControlActuatorDemo.Components.OuterController
   __sub_core_overrides = __pop_subcomponent_overrides!(__overrides, "core")
-  if !generated_c
-    push!(__systems, @named core = FlightControlActuatorDemo.Components.OuterController(; field_weakening=field_weakening, w_rise=w_rise, w_fall=w_fall, w_pos=w_pos, w_speed=w_speed, v_max=v_max, i_max=i_max, k_screw=k_screw, J_total=J_total, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m, m_max=m_max, __overrides = __sub_core_overrides))
-  end
-  # Subcomponent c_core of type FlightControlActuatorDemo.Components.GeneratedOuterController
-  __sub_c_core_overrides = __pop_subcomponent_overrides!(__overrides, "c_core")
-  if generated_c
-    push!(__systems, @named c_core = FlightControlActuatorDemo.Components.GeneratedOuterController(; Ts=Ts, field_weakening=field_weakening, w_rise=w_rise, w_fall=w_fall, w_pos=w_pos, w_speed=w_speed, v_max=v_max, i_max=i_max, k_screw=k_screw, J_total=J_total, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m, m_max=m_max, __symbol_overrides(__sub_c_core_overrides)...))
-  end
+  push!(__systems, @named core = FlightControlActuatorDemo.Components.OuterController(; field_weakening=field_weakening, w_weakening=w_weakening, w_pos=w_pos, w_speed=w_speed, v_max=v_max, i_max=i_max, k_screw=k_screw, J_total=J_total, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m, m_max=m_max, __overrides = __sub_core_overrides))
   # Subcomponent hold_d of type DiscreteComponents.ZeroOrderHold
   __sub_hold_d_overrides = __pop_subcomponent_overrides!(__overrides, "hold_d")
-  push!(__systems, @named hold_d = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_d_overrides))
+  push!(__systems, @named hold_d = DiscreteComponents.ZeroOrderHold(; initial_condition=Float64(0), __overrides = __sub_hold_d_overrides))
   # Subcomponent hold_q of type DiscreteComponents.ZeroOrderHold
   __sub_hold_q_overrides = __pop_subcomponent_overrides!(__overrides, "hold_q")
-  push!(__systems, @named hold_q = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_q_overrides))
+  push!(__systems, @named hold_q = DiscreteComponents.ZeroOrderHold(; initial_condition=Float64(0), __overrides = __sub_hold_q_overrides))
+  # Subcomponent delay_d of type FlightControlActuatorDemo.Components.ComputingDelay
+  __sub_delay_d_overrides = __pop_subcomponent_overrides!(__overrides, "delay_d")
+  push!(__systems, @named delay_d = FlightControlActuatorDemo.Components.ComputingDelay(; next_tick=next_tick, __overrides = __sub_delay_d_overrides))
+  # Subcomponent delay_q of type FlightControlActuatorDemo.Components.ComputingDelay
+  __sub_delay_q_overrides = __pop_subcomponent_overrides!(__overrides, "delay_q")
+  push!(__systems, @named delay_q = FlightControlActuatorDemo.Components.ComputingDelay(; next_tick=next_tick, __overrides = __sub_delay_q_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -202,23 +200,14 @@ C, and a hold on each output.
   push!(__eqs, connect(hold_d.y, i_d_ref))
   push!(__eqs, connect(hold_q.y, i_q_ref))
   push!(__eqs, connect(sample_v_dc.y, clock.y))
-
-  ### Control Structures
-  if generated_c
-    push!(__eqs, connect(sample_x_ref.y, c_core.x_ref))
-    push!(__eqs, connect(sample_x.y, c_core.x))
-    push!(__eqs, connect(sample_w.y, c_core.w))
-    push!(__eqs, connect(sample_v_dc.y, c_core.v_dc))
-    push!(__eqs, connect(c_core.i_d_ref, hold_d.u))
-    push!(__eqs, connect(c_core.i_q_ref, hold_q.u))
-  else
-    push!(__eqs, connect(sample_x_ref.y, core.x_ref))
-    push!(__eqs, connect(sample_x.y, core.x))
-    push!(__eqs, connect(sample_w.y, core.w))
-    push!(__eqs, connect(sample_v_dc.y, core.v_dc))
-    push!(__eqs, connect(core.i_d_ref, hold_d.u))
-    push!(__eqs, connect(core.i_q_ref, hold_q.u))
-  end
+  push!(__eqs, connect(sample_x_ref.y, core.x_ref))
+  push!(__eqs, connect(sample_x.y, core.x))
+  push!(__eqs, connect(sample_w.y, core.w))
+  push!(__eqs, connect(sample_v_dc.y, core.v_dc))
+  push!(__eqs, connect(core.i_d_ref, delay_d.u))
+  push!(__eqs, connect(core.i_q_ref, delay_q.u))
+  push!(__eqs, connect(delay_d.y, hold_d.u))
+  push!(__eqs, connect(delay_q.y, hold_q.u))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

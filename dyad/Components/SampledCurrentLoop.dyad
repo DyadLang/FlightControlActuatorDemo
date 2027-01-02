@@ -23,16 +23,16 @@ component SampledCurrentLoop
   "Quadrature-axis duty cycle"
   m_q = RealOutput() {^m_q}
   clock = DiscreteComponents.PeriodicClock(final dt = Ts) {^clock}
-  sample_i_d_ref = DiscreteComponents.Sampler() {^sample_i_d_ref}
-  sample_i_q_ref = DiscreteComponents.Sampler() {^sample_i_q_ref}
-  sample_i_d = DiscreteComponents.Sampler() {^sample_i_d}
-  sample_i_q = DiscreteComponents.Sampler() {^sample_i_q}
-  sample_w = DiscreteComponents.Sampler() {^sample_w}
-  sample_v_dc = DiscreteComponents.Sampler() {^sample_v_dc}
+  sample_i_d_ref = DiscreteComponents.Sampler(initial_condition = 0) {^sample_i_d_ref}
+  sample_i_q_ref = DiscreteComponents.Sampler(initial_condition = 0) {^sample_i_q_ref}
+  sample_i_d = DiscreteComponents.Sampler(initial_condition = 0) {^sample_i_d}
+  sample_i_q = DiscreteComponents.Sampler(initial_condition = 0) {^sample_i_q}
+  sample_w = DiscreteComponents.Sampler(initial_condition = 0) {^sample_w}
+  sample_v_dc = DiscreteComponents.Sampler(initial_condition = 0) {^sample_v_dc}
   current_control = ElectricDriveDemoComponents.Components.DiscreteDQCurrentController(final Ts = Ts, w_bw = w_bw, p = p, Rs = Rs, Ld = Ls, Lq = Ls, psi_m = psi_m, m_max = m_max) {^current_control}
   duty = DutyCycle(final Ts = Ts, w_filter = w_filter, V0 = V0) {^duty}
-  hold_d = DiscreteComponents.ZeroOrderHold() {^hold_d}
-  hold_q = DiscreteComponents.ZeroOrderHold() {^hold_q}
+  hold_d = DiscreteComponents.ZeroOrderHold(initial_condition = 0) {^hold_d}
+  hold_q = DiscreteComponents.ZeroOrderHold(initial_condition = 0) {^hold_q}
   "Sample period"
   structural parameter Ts::Real = 2.5e-5
   "Current-loop bandwidth"
@@ -142,7 +142,7 @@ metadata {
     "clock": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 130, "y1": 730, "x2": 210, "y2": 810, "rot": 0}
+          "diagram": {"iconName": "default", "x1": 410, "y1": 730, "x2": 490, "y2": 810, "rot": 0}
         }
       }
     },

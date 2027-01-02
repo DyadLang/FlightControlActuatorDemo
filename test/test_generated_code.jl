@@ -5,17 +5,29 @@ using FlightControlActuatorDemo.Examples
 using Test
 using DyadInterface: symbolic_container
 
-@testset "Generated C closes the spoiler like the Dyad blocks" begin
+@testset "Generated C controls the actuator like the Dyad blocks" begin
     # The filter without a damping branch would magnify small differences, so this uses the
     # recommended design in the sag, where every part of the controller is active.
-    blocks = SpoilerActuatorSagTransient()
+    blocks = SpoilerActuatorRecommendedTransient()
     code = SpoilerActuatorGeneratedCTransient()
     a, b = symbolic_container(blocks), symbolic_container(code)
-    t = 0:5.0e-4:0.8     # the controller's sample times
-    angle_a = blocks.sol(t, idxs = a.spoiler.delta_deg).u
-    angle_b = code.sol(t, idxs = b.spoiler.delta_deg).u
-    @test maximum(abs.(angle_a .- angle_b)) <= 0.01
-    @test maximum(angle_a) - minimum(angle_a) > 17
+    t = 0:5e-5:0.8     # the controller's sample times
+    difference(x, y) = maximum(abs, blocks.sol(t, idxs = x).u .- code.sol(t, idxs = y).u)
+    # The angle hardly reacts to a late controller. The link voltage and the references do
+    @test difference(a.spoiler.delta_deg, b.spoiler.delta_deg) <= 0.01
+    @test difference(a.link_deviation, b.link_deviation) <= 0.1
+    @test difference(a.drive.i_d_ref, b.drive.i_d_ref) <= 0.1
+    @test difference(a.drive.i_q_ref, b.drive.i_q_ref) <= 0.1
+    @test blocks.sol(0, idxs = a.spoiler.delta_deg) - blocks.sol(0.8, idxs = a.spoiler.delta_deg) > 17
+    # A controller that is one sample late fails this comparison
+    late = SpoilerActuatorRecommendedTransient(next_tick = true)
+    c = symbolic_container(late)
+    @test maximum(abs, late.sol(t, idxs = c.link_deviation).u .- code.sol(t, idxs = b.link_deviation).u) > 1
+    # The analysis has its own defaults, and the C model has those of
+    # `SpoilerActuatorRecommended`
+    for (x, y) in ((a.C_filter, b.C_filter), (a.C_branch, b.C_branch), (a.R_branch, b.R_branch))
+        @test blocks.sol.ps[x] == code.sol.ps[y]
+    end
 end
 
 """
@@ -26,16 +38,16 @@ Run a compiled controller over a fixed input sequence and return both outputs pe
 function drive(dir; field_weakening, i_max)
     code = FCA.Components.ControllerSession()
     settings = (;
-        field_weakening, w_pos = 40.6, w_speed = 2pi * 100, v_max = 0.05766, i_max,
+        field_weakening, w_weakening = 1.0e6, w_pos = 40.6, w_speed = 2pi * 100, v_max = 0.05766, i_max,
         k_screw = 30872, J_total = 2.774e-5, p = 5, Rs = 0.25, Ls = 0.225e-3,
-        psi_m = 0.0149, m_max = 0.95, w_rise = 1000, w_fall = 1e6,
+        psi_m = 0.0149, m_max = 0.95,
     )
     FCA.Components.begin_controller!(
         code,
         [Float64(settings[s]) for s in FCA.Components.CONTROLLER_SETTINGS],
         FCA.Components.compile_controller_code(dir),
     )
-    return map(0:3999) do n
+    return map(0:7999) do n
         t = n * FCA.Components.CONTROLLER_PERIOD
         # A stroke with tracking error, speed ripple and a sag, so that every branch runs
         x_ref = 0.055 * min(t, 1.05)
@@ -54,9 +66,8 @@ function drive(dir; field_weakening, i_max)
 end
 
 @testset "The C runs only at the period it was generated for" begin
-    @test_throws "generated for a period" FCA.Components.DigitalOuterController(
+    @test_throws "generated for a period" FCA.Components.CompiledOuterController(
         name = :c,
-        generated_c = true,
         Ts = 1.0e-3,
     )
 end

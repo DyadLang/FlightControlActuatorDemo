@@ -16,26 +16,26 @@ component PublishedController
   i = RealInput() {^i}
   "Duty cycle"
   d = RealOutput() {^d}
-  "Position gain"
+  "Position gain, in volts per volt"
   parameter Kp::Real = 76
-  "Position sensor gain in volts per meter"
-  parameter Hp::Real = 1.6 / 0.0254
-  "Limit of the speed command in volts"
-  parameter w_lim::Real = 6.8
-  "Speed gain"
+  "Position sensor gain"
+  parameter Hp::Real(units = "V/m") = 1.6 / 0.0254
+  "Limit of the speed command"
+  parameter w_lim::Voltage = 6.8
+  "Speed gain, in volts per volt"
   parameter Kv::Real = 122.5
-  "Speed sensor gain in volts per rad/s"
-  parameter Hv::Real = 0.00382
+  "Speed sensor gain"
+  parameter Hv::Real(units = "V*s/rad") = 0.00382
   "Motor current limit"
   parameter i_lim::Current = 19.3
-  "Current sensor gain in volts per amp"
-  parameter Hi::Real = 0.25
-  "Current gain"
-  parameter Ki::Real = 30
-  "Speed command in volts"
-  variable u_w::Real
-  "Current command in volts"
-  variable u_i::Real
+  "Current sensor gain"
+  parameter Hi::Real(units = "V/A") = 0.25
+  "Current gain, duty cycle per volt"
+  parameter Ki::Real(units = "1/V") = 30
+  "Speed command"
+  variable u_w::Voltage
+  "Current command"
+  variable u_i::Voltage
 relations
   u_w = min(max(Kp * Hp * (x_ref - x), -w_lim), w_lim)
   u_i = min(max(Kv * (u_w - Hv * w), -i_lim * Hi), i_lim * Hi)

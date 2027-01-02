@@ -1,0 +1,1 @@
+{"id": "check_damped_270V_2L", "component": "FlightControlActuatorDemo.Examples.DampedFilterCheck", "metrics": {"remaining_swing": {"unit": "V", "value": 3.052833e-9}, "swing_after_step": {"unit": "V", "value": 2.479529}}, "inputs": {"L_filter": 0.0006, "V_drop": 0.0}}

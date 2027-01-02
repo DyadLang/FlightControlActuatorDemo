@@ -17,7 +17,7 @@ The reference is limited to `v_max`. It works in continuous time and on a clock.
 | ------------ | ----------------------------------- | ------ | --------------- |
 | `w_pos`         | Position-loop bandwidth                         | rad/s  |   40.6 |
 | `v_max`         | Ram speed limit                         | m/s  |   0.05766 |
-| `k_screw`         | Motor turns in radians per meter of ram travel                         | --  |   30872 |
+| `k_screw`         | Motor turns in radians per meter of ram travel                         | rad/m  |   30872 |
 
 ## Connectors
 

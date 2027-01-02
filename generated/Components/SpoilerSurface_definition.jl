@@ -34,7 +34,7 @@ The attachment combines the stiffness of the horn and of the structure that carr
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `delta_deg`         | Spoiler angle in degrees                         | --  |
+| `delta_deg`         | Spoiler angle in degrees                         | deg  |
 """
 @component function SpoilerSurface(; name = nothing, var"r_horn"=nothing, var"c_attach"=nothing, var"J"=nothing, var"d_hinge"=nothing, var"F_closed"=nothing, var"F_knee"=nothing, var"F_open"=nothing, var"ramp_time"=0.02, var"phi0"=Float64(0), var"d_attach"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""

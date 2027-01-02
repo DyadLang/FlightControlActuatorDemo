@@ -1,0 +1,1 @@
+{"id": "check_published_200V_2L", "component": "FlightControlActuatorDemo.Examples.PublishedFilterCheck", "metrics": {"remaining_swing": {"unit": "V", "value": 410.3069}, "swing_after_step": {"unit": "V", "value": 410.4156}}, "inputs": {"L_filter": 0.0006, "V_drop": 70.0}}

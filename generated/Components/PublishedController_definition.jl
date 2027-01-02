@@ -17,14 +17,14 @@ full voltage, so the motor current follows its reference almost at once.
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `Kp`         | Position gain                         | --  |   76 |
-| `Hp`         | Position sensor gain in volts per meter                         | --  |   1.6 / 0.0254 |
-| `w_lim`         | Limit of the speed command in volts                         | --  |   6.8 |
-| `Kv`         | Speed gain                         | --  |   122.5 |
-| `Hv`         | Speed sensor gain in volts per rad/s                         | --  |   0.00382 |
+| `Kp`         | Position gain, in volts per volt                         | --  |   76 |
+| `Hp`         | Position sensor gain                         | V/m  |   1.6 / 0.0254 |
+| `w_lim`         | Limit of the speed command                         | V  |   6.8 |
+| `Kv`         | Speed gain, in volts per volt                         | --  |   122.5 |
+| `Hv`         | Speed sensor gain                         | V*s/rad  |   0.00382 |
 | `i_lim`         | Motor current limit                         | A  |   19.3 |
-| `Hi`         | Current sensor gain in volts per amp                         | --  |   0.25 |
-| `Ki`         | Current gain                         | --  |   30 |
+| `Hi`         | Current sensor gain                         | V/A  |   0.25 |
+| `Ki`         | Current gain, duty cycle per volt                         | 1/V  |   30 |
 
 ## Connectors
 
@@ -38,8 +38,8 @@ full voltage, so the motor current follows its reference almost at once.
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `u_w`         | Speed command in volts                         | --  |
-| `u_i`         | Current command in volts                         | --  |
+| `u_w`         | Speed command                         | V  |
+| `u_i`         | Current command                         | V  |
 """
 @component function PublishedController(; name = nothing, var"Kp"=Float64(76), var"Hp"=1.6 / 0.0254, var"w_lim"=6.8, var"Kv"=122.5, var"Hv"=0.00382, var"i_lim"=19.3, var"Hi"=0.25, var"Ki"=Float64(30), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -83,28 +83,28 @@ full voltage, so the motor current follows its reference almost at once.
 
   ### Symbolic Parameters
   __local__Kp = Kp
-  append!(__params, @parameters (Kp::Real), [description = "Position gain"])
+  append!(__params, @parameters (Kp::Real), [description = "Position gain, in volts per volt"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Kp, __local__Kp)
   __local__Hp = Hp
-  append!(__params, @parameters (Hp::Real), [description = "Position sensor gain in volts per meter"])
+  append!(__params, @parameters (Hp::Real), [description = "Position sensor gain"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Hp, __local__Hp)
   __local__w_lim = w_lim
-  append!(__params, @parameters (w_lim::Real), [description = "Limit of the speed command in volts"])
+  append!(__params, @parameters (w_lim::Real), [description = "Limit of the speed command"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_lim, __local__w_lim)
   __local__Kv = Kv
-  append!(__params, @parameters (Kv::Real), [description = "Speed gain"])
+  append!(__params, @parameters (Kv::Real), [description = "Speed gain, in volts per volt"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Kv, __local__Kv)
   __local__Hv = Hv
-  append!(__params, @parameters (Hv::Real), [description = "Speed sensor gain in volts per rad/s"])
+  append!(__params, @parameters (Hv::Real), [description = "Speed sensor gain"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Hv, __local__Hv)
   __local__i_lim = i_lim
   append!(__params, @parameters (i_lim::Real), [description = "Motor current limit"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, i_lim, __local__i_lim)
   __local__Hi = Hi
-  append!(__params, @parameters (Hi::Real), [description = "Current sensor gain in volts per amp"])
+  append!(__params, @parameters (Hi::Real), [description = "Current sensor gain"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Hi, __local__Hi)
   __local__Ki = Ki
-  append!(__params, @parameters (Ki::Real), [description = "Current gain"])
+  append!(__params, @parameters (Ki::Real), [description = "Current gain, duty cycle per volt"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, Ki, __local__Ki)
 
   ### Final Parameters (assignments)
@@ -117,8 +117,8 @@ full voltage, so the motor current follows its reference almost at once.
   append!(__vars, @variables (d(t)::Real), [output = true])
 
   ### Variables (declarations)
-  append!(__vars, @variables (u_w(t)::Real), [description = "Speed command in volts"])
-  append!(__vars, @variables (u_i(t)::Real), [description = "Current command in volts"])
+  append!(__vars, @variables (u_w(t)::Real), [description = "Speed command"])
+  append!(__vars, @variables (u_i(t)::Real), [description = "Current command"])
 
   ### Variables (assignments)
   __ovr_u_w = pop!(__overrides, "u_w", nothing); isnothing(__ovr_u_w) || push!(__eqs, u_w ~ __ovr_u_w)

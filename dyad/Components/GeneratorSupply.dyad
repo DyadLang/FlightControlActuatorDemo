@@ -1,0 +1,149 @@
+"""
+Supplies the bus from a generator through a regulated boost rectifier and a cable.
+
+This is the source behind the published actuator. The regulator holds the output capacitor at the
+voltage of the profile, and the current of the actuator disturbs it. So the bus has an impedance, which
+damps the input filter of the actuator.
+
+The sag is a test condition that the profile imposes, like a programmable supply on a test bench. The
+voltage of the generator and the reference of the regulator fall together. With a constant reference,
+the regulator would hold the bus at its normal voltage.
+
+The cable has only its resistance, because the published inductance of 10 nH is far smaller than
+that of the filter. The other loads on the bus aren't included.
+"""
+component GeneratorSupply
+  extends FlightControlActuatorDemo.Interfaces.PartialAircraftSupply()
+  generator = GeneratorSource() {^generator}
+  generator_voltage = BlockComponents.Math.Gain(k = E_d / V_nominal) {^generator_voltage}
+  rectifier = BoostRectifier(i_d(initial = 0), i_q(initial = 0), L = L, w_e = w_e) {^rectifier}
+  regulator = RectifierRegulator(K_p = K_p, K_i = K_i, L = L, w_e = w_e, V0 = V_nominal, E_d = E_d) {^regulator}
+  capacitor = ElectricalComponents.Analog.Basic.Capacitor(C = C, v(initial = V_nominal)) {^capacitor}
+  capacitor_resistance = ElectricalComponents.Analog.Basic.Resistor(R = R_capacitor) {^capacitor_resistance}
+  cable = ElectricalComponents.Analog.Basic.Resistor(R = R_cable) {^cable}
+  "Generator voltage before the sag"
+  parameter E_d::Voltage = 200
+  "Electrical frequency of the generator"
+  parameter w_e::AngularVelocity = 2 * pi * 60
+  "Inductance of one phase of the rectifier"
+  parameter L::Inductance = 18e-6
+  "Output capacitance of the rectifier"
+  parameter C::Capacitance = 350e-6
+  "Series resistance of the output capacitor"
+  parameter R_capacitor::Resistance = 0.01
+  "Resistance of 10 feet of cable"
+  parameter R_cable::Resistance = 0.0113
+  "Proportional gain of the voltage regulator"
+  parameter K_p::Real(units = "A/V") = 1
+  "Integral gain of the voltage regulator"
+  parameter K_i::Real(units = "A/(V*s)") = 3300
+relations
+  connect(generator.port, rectifier.port) {^id8}
+  connect(rectifier.dc_p, capacitor.p, cable.p) {^id9}
+  connect(capacitor.n, capacitor_resistance.p) {^id10}
+  connect(rectifier.dc_n, capacitor_resistance.n, dc_n) {^id11}
+  connect(cable.n, dc_p) {^id12}
+  connect(profile.y, regulator.v_ref, generator_voltage.u) {^id13}
+  connect(generator_voltage.y, generator.E_d) {^id14}
+  connect(rectifier.v_out, regulator.v) {^id15}
+  connect(rectifier.i_d_out, regulator.i_d) {^id16}
+  connect(rectifier.i_q_out, regulator.i_q) {^id17}
+  connect(regulator.d_d, rectifier.d_d) {^id18}
+  connect(regulator.d_q, rectifier.d_q) {^id19}
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/GeneratorSupply.svg"}},
+  "_links": {
+    "generator": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 100, "y1": 480, "x2": 260, "y2": 640, "rot": 0}
+        }
+      }
+    },
+    "generator_voltage": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 130, "y1": 345, "x2": 220, "y2": 435, "rot": 90}
+        }
+      }
+    },
+    "rectifier": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 420, "y1": 440, "x2": 660, "y2": 680, "rot": 0}
+        }
+      }
+    },
+    "regulator": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 420, "y1": 70, "x2": 660, "y2": 310, "rot": 0}
+        }
+      }
+    },
+    "capacitor": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 810, "y1": 508, "x2": 910, "y2": 608, "rot": 90}
+        }
+      }
+    },
+    "capacitor_resistance": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 810, "y1": 680, "x2": 910, "y2": 780, "rot": 90}
+        }
+      }
+    },
+    "cable": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 1080, "y1": 438, "x2": 1180, "y2": 538, "rot": 0}
+        }
+      }
+    },
+    "id8": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id9": {
+      "Dyad": {
+        "junctions": [{"x": 860, "y": 488}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": -1, "M": [], "E": 2},
+          {"S": -1, "M": [], "E": 3}
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id11": {
+      "Dyad": {
+        "junctions": [{"x": 860, "y": 800}],
+        "edges": [
+          {"S": 1, "M": [{"x": 720, "y": 632}, {"x": 720, "y": 800}], "E": -1},
+          {"S": -1, "M": [], "E": 2},
+          {"S": -1, "M": [], "E": 3}
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id12": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id13": {
+      "Dyad": {
+        "junctions": [{"x": 310, "y": 190}],
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": -1, "M": [], "E": 2},
+          {"S": -1, "M": [{"x": 310, "y": 312}, {"x": 175, "y": 312}], "E": 3}
+        ],
+        "renderStyle": "standard"
+      }
+    },
+    "id14": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id15": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id16": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id17": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id18": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id19": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}}
+  }
+}
+end

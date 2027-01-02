@@ -130,22 +130,22 @@ loop sees a delay of about `1.5*Ts`.
   push!(__systems, @named clock = DiscreteComponents.PeriodicClock(; dt=Ts, __symbol_overrides(__sub_clock_overrides)...))
   # Subcomponent sample_i_d_ref of type DiscreteComponents.Sampler
   __sub_sample_i_d_ref_overrides = __pop_subcomponent_overrides!(__overrides, "sample_i_d_ref")
-  push!(__systems, @named sample_i_d_ref = DiscreteComponents.Sampler(; __overrides = __sub_sample_i_d_ref_overrides))
+  push!(__systems, @named sample_i_d_ref = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_i_d_ref_overrides))
   # Subcomponent sample_i_q_ref of type DiscreteComponents.Sampler
   __sub_sample_i_q_ref_overrides = __pop_subcomponent_overrides!(__overrides, "sample_i_q_ref")
-  push!(__systems, @named sample_i_q_ref = DiscreteComponents.Sampler(; __overrides = __sub_sample_i_q_ref_overrides))
+  push!(__systems, @named sample_i_q_ref = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_i_q_ref_overrides))
   # Subcomponent sample_i_d of type DiscreteComponents.Sampler
   __sub_sample_i_d_overrides = __pop_subcomponent_overrides!(__overrides, "sample_i_d")
-  push!(__systems, @named sample_i_d = DiscreteComponents.Sampler(; __overrides = __sub_sample_i_d_overrides))
+  push!(__systems, @named sample_i_d = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_i_d_overrides))
   # Subcomponent sample_i_q of type DiscreteComponents.Sampler
   __sub_sample_i_q_overrides = __pop_subcomponent_overrides!(__overrides, "sample_i_q")
-  push!(__systems, @named sample_i_q = DiscreteComponents.Sampler(; __overrides = __sub_sample_i_q_overrides))
+  push!(__systems, @named sample_i_q = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_i_q_overrides))
   # Subcomponent sample_w of type DiscreteComponents.Sampler
   __sub_sample_w_overrides = __pop_subcomponent_overrides!(__overrides, "sample_w")
-  push!(__systems, @named sample_w = DiscreteComponents.Sampler(; __overrides = __sub_sample_w_overrides))
+  push!(__systems, @named sample_w = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_w_overrides))
   # Subcomponent sample_v_dc of type DiscreteComponents.Sampler
   __sub_sample_v_dc_overrides = __pop_subcomponent_overrides!(__overrides, "sample_v_dc")
-  push!(__systems, @named sample_v_dc = DiscreteComponents.Sampler(; __overrides = __sub_sample_v_dc_overrides))
+  push!(__systems, @named sample_v_dc = DiscreteComponents.Sampler(; initial_condition=Float64(0), __overrides = __sub_sample_v_dc_overrides))
   # Subcomponent current_control of type ElectricDriveDemoComponents.Components.DiscreteDQCurrentController
   __sub_current_control_overrides = __pop_subcomponent_overrides!(__overrides, "current_control")
   push!(__systems, @named current_control = ElectricDriveDemoComponents.Components.DiscreteDQCurrentController(; Ts=Ts, w_bw=w_bw, p=p, Rs=Rs, Ld=Ls, Lq=Ls, psi_m=psi_m, m_max=m_max, __overrides = __sub_current_control_overrides))
@@ -154,10 +154,10 @@ loop sees a delay of about `1.5*Ts`.
   push!(__systems, @named duty = FlightControlActuatorDemo.Components.DutyCycle(; Ts=Ts, w_filter=w_filter, V0=V0, __overrides = __sub_duty_overrides))
   # Subcomponent hold_d of type DiscreteComponents.ZeroOrderHold
   __sub_hold_d_overrides = __pop_subcomponent_overrides!(__overrides, "hold_d")
-  push!(__systems, @named hold_d = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_d_overrides))
+  push!(__systems, @named hold_d = DiscreteComponents.ZeroOrderHold(; initial_condition=Float64(0), __overrides = __sub_hold_d_overrides))
   # Subcomponent hold_q of type DiscreteComponents.ZeroOrderHold
   __sub_hold_q_overrides = __pop_subcomponent_overrides!(__overrides, "hold_q")
-  push!(__systems, @named hold_q = DiscreteComponents.ZeroOrderHold(; __overrides = __sub_hold_q_overrides))
+  push!(__systems, @named hold_q = DiscreteComponents.ZeroOrderHold(; initial_condition=Float64(0), __overrides = __sub_hold_q_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))

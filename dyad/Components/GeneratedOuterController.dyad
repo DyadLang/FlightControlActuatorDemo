@@ -5,27 +5,14 @@ The C in `c/` is generated from `OuterController` by `scripts/generate_c.jl`, an
 first time it is needed. Its parameters are passed to the C when a run starts. Implemented in
 `dyad/Components/generated_controller.jl`.
 """
-external component GeneratedOuterController@[input clk extends Discrete]
-  "Ram position command"
-  x_ref = RealInput@[clk]() {^x_ref}
-  "Measured ram position"
-  x = RealInput@[clk]() {^x}
-  "Measured motor speed"
-  w = RealInput@[clk]() {^w}
-  "Measured DC voltage"
-  v_dc = RealInput@[clk]() {^v_dc}
-  "Direct-axis current reference"
-  i_d_ref = RealOutput@[clk]() {^i_d_ref}
-  "Quadrature-axis current reference"
-  i_q_ref = RealOutput@[clk]() {^i_q_ref}
+external component GeneratedOuterController
+  extends FlightControlActuatorDemo.Interfaces.PartialOuterController()
   "Sample period. It has to be the one that the C was generated for"
-  structural parameter Ts::Real = 5e-4
+  structural parameter Ts::Real = 2.5e-4
   "Turns field weakening on"
   parameter field_weakening::Boolean = false
-  "Bandwidth of the voltage filter of field weakening while the link voltage rises"
-  parameter w_rise::AngularVelocity = 1000
-  "Bandwidth of the voltage filter of field weakening while the link voltage falls"
-  parameter w_fall::AngularVelocity = 1e6
+  "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"
+  parameter w_weakening::AngularVelocity = 1e6
   "Position-loop bandwidth"
   parameter w_pos::AngularVelocity = 40.6
   "Speed-loop bandwidth"
@@ -35,7 +22,7 @@ external component GeneratedOuterController@[input clk extends Discrete]
   "Largest peak phase current reference"
   parameter i_max::Current = 22.29
   "Motor turns in radians per meter of ram travel"
-  parameter k_screw::Real = 30872
+  parameter k_screw::Real(units = "rad/m") = 30872
   "Inertia at the motor shaft, including everything it moves"
   parameter J_total::MomentOfInertia = 2.774e-5
   "Number of pole pairs"
@@ -52,56 +39,6 @@ relations
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://FlightControlActuatorDemo/GeneratedOuterController.svg"}
-  },
-  "_links": {
-    "x_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 116, "x2": 0, "y2": 216, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 116, "x2": 0, "y2": 216, "rot": 0}
-        }
-      }
-    },
-    "x": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0}
-        }
-      }
-    },
-    "w": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 616, "x2": 0, "y2": 716, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 616, "x2": 0, "y2": 716, "rot": 0}
-        }
-      }
-    },
-    "v_dc": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 783, "x2": 0, "y2": 883, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 783, "x2": 0, "y2": 883, "rot": 0}
-        }
-      }
-    },
-    "i_d_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "output", "x1": 1000, "y1": 283, "x2": 1100, "y2": 383, "rot": 0},
-          "diagram": {"iconName": "output", "x1": 1000, "y1": 283, "x2": 1100, "y2": 383, "rot": 0}
-        }
-      }
-    },
-    "i_q_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "output", "x1": 1000, "y1": 616, "x2": 1100, "y2": 716, "rot": 0},
-          "diagram": {"iconName": "output", "x1": 1000, "y1": 616, "x2": 1100, "y2": 716, "rot": 0}
-        }
-      }
-    }
   }
 }
 end

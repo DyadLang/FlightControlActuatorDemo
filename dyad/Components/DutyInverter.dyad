@@ -8,85 +8,16 @@ the power that the motor takes.
 `AveragedInverter` in the motor library follows a voltage command instead, which removes link
 changes without any delay. That is good enough on a stiff supply, but not behind a filter.
 
-Not included: switching ripple, dead time, overmodulation and inverter losses.
+Not included: switching ripple, dead time, overmodulation and inverter losses. `SwitchingInverter`
+adds the ripple.
 """
 component DutyInverter
-  "Positive DC terminal"
-  dc_p = Pin() {^dc_p}
-  "Negative DC terminal"
-  dc_n = Pin() {^dc_n}
-  "AC output in the rotor frame"
-  port = ElectricDriveDemoComponents.Interfaces.DQPort() {^port}
-  "Direct-axis duty cycle"
-  m_d = RealInput() {^m_d}
-  "Quadrature-axis duty cycle"
-  m_q = RealInput() {^m_q}
-  "Usable part of the linear modulation range"
-  parameter m_max::Real = 0.95
-  "Link voltage"
-  variable v_dc::Voltage
-  "Link current"
-  variable i_dc::Current
-  "Amplitude of the duty cycle over its limit"
-  variable use::Real
-  "Factor that keeps the duty cycle inside its limit"
-  variable k_lim::Real
-  "Power drawn from the link"
-  variable P_dc::Power
+  extends FlightControlActuatorDemo.Interfaces.PartialInverter()
 relations
-  v_dc = dc_p.v - dc_n.v
-  i_dc = dc_p.i
-  dc_p.i + dc_n.i = 0
-  # The small constant keeps the square root differentiable at zero.
-  use = sqrt(m_d ^ 2 + m_q ^ 2 + 1e-12) * sqrt(3) / m_max
-  k_lim = ifelse(use > 1, 1 / use, 1.0)
   port.v_d = k_lim * m_d * v_dc
   port.v_q = k_lim * m_q * v_dc
   i_dc = -1.5 * k_lim * (m_d * port.i_d + m_q * port.i_q)
-  P_dc = v_dc * i_dc
 metadata {
-  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/DutyInverter.svg"}},
-  "_links": {
-    "dc_p": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0},
-          "diagram": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0}
-        }
-      }
-    },
-    "dc_n": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0},
-          "diagram": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0}
-        }
-      }
-    },
-    "port": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "default", "x1": 950, "y1": 450, "x2": 1050, "y2": 550, "rot": 0},
-          "diagram": {"iconName": "default", "x1": 950, "y1": 450, "x2": 1050, "y2": 550, "rot": 0}
-        }
-      }
-    },
-    "m_d": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "default", "x1": 283, "y1": -100, "x2": 383, "y2": 0, "rot": 0},
-          "diagram": {"iconName": "default", "x1": 283, "y1": -50, "x2": 383, "y2": 50, "rot": 0}
-        }
-      }
-    },
-    "m_q": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "default", "x1": 616, "y1": -100, "x2": 716, "y2": 0, "rot": 0},
-          "diagram": {"iconName": "default", "x1": 616, "y1": -50, "x2": 716, "y2": 50, "rot": 0}
-        }
-      }
-    }
-  }
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/DutyInverter.svg"}}
 }
 end

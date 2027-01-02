@@ -1,0 +1,42 @@
+"""
+Represents the time that a processor needs to compute a result.
+
+With `next_tick`, the output is the input of the tick before. Without it, the output is the input, and the block
+has no effect. The icon shows both cases.
+"""
+component ComputingDelay@[input clk extends Discrete]
+  "Computed result"
+  u = RealInput@[clk]() {^u}
+  "Result at the output of the processor"
+  y = RealOutput@[clk]() {^y}
+  "Applies each result one period later"
+  structural parameter next_tick::Boolean = false
+relations
+  if next_tick
+    initial u@(clk-1) = 0
+    y = u@(clk-1)
+  else
+    y = u
+  end
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/ComputingDelay.svg"}},
+  "_links": {
+    "u": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "y": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "output", "x1": 1000, "y1": 450, "x2": 1100, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "output", "x1": 1000, "y1": 450, "x2": 1100, "y2": 550, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

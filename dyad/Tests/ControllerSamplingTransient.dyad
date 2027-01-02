@@ -1,0 +1,8 @@
+"Runs the outer controller for six samples."
+analysis ControllerSamplingTransient
+  extends TransientAnalysis(stop = 3.2e-3, abstol = 1e-6, reltol = 1e-6)
+  "Applies each result one period later"
+  structural parameter next_tick::Boolean = false
+  model = ControllerSampling(next_tick = next_tick)
+relations
+end

@@ -1,0 +1,30 @@
+"""
+Checks the filter with the damping branch in the same way.
+
+The filter passes, also at 200 V and with twice the inductance. But this check has no controller, so it
+can't show that field weakening makes the link oscillate in `SpoilerActuatorSag` when the controller
+samples every 0.5 ms.
+"""
+example component DampedFilterCheck
+  extends PublishedFilterCheck(filter = FlightControlActuatorDemo.Components.DampedInputFilter(L = L_filter, C = C_filter, C_branch = C_branch, R_branch = R_branch, V0 = V_bus))
+  "Capacitance of the damping branch"
+  parameter C_branch::Capacitance = 75e-6
+  "Resistance of the damping branch"
+  parameter R_branch::Resistance = 2
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/FilterCheck.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.06,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"link_deviation": 0.05},
+        "expect": {"final": {"link_deviation": -4.0}}
+      }
+    }
+  }
+}
+end

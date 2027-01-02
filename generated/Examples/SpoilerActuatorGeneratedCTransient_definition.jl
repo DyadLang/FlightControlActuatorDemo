@@ -198,7 +198,8 @@ export SpoilerActuatorGeneratedCTransient__System
   var"L_filter"::Float64 = 0.0003
   # Runs the recommended design in the sag with the outer controller as generated C.
   # 
-  # The C comes from the same blocks, so the result is the same as in `SpoilerActuatorSag`.
+  # Only the controller is different from `SpoilerActuatorRecommended`. The C comes from the same blocks, so the
+  # result is the same.
   var"model"::Union{Nothing, System} = FlightControlActuatorDemo.Examples.SpoilerActuatorGeneratedC(; name=:SpoilerActuatorGeneratedC)
   __system::System = SpoilerActuatorGeneratedCTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs", var"flux_error"=var"flux_error", var"L_filter"=var"L_filter")
 end

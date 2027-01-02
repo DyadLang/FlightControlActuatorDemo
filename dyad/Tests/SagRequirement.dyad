@@ -1,0 +1,43 @@
+"""
+Measures how long the recommended design misses its limits in the sag.
+
+The final values show if the design meets the requirement. The oscillating filter also closes the spoiler, so
+the final position alone does not show it.
+"""
+test component SagRequirement
+  extends FlightControlActuatorDemo.Examples.SpoilerActuatorRecommended(L_filter = 600e-6)
+  "Largest permitted difference between the link and the bus"
+  parameter link_limit::Voltage = 6
+  "Lowest permitted speed of the ram in mm/s: 95 % of the published limit"
+  parameter rate_limit::Real(units = "mm/s") = 0.95 * 57.66
+  "Time from which the link must stay within its limit, after the transient at the start of the sag"
+  parameter t_settled::Time = 0.5
+  "Time from which the ram must have its speed"
+  parameter t_moving::Time = 0.09
+  "Position in mm at which the position loop starts to slow down the ram"
+  parameter x_slowing::Real(units = "mm") = 1.42
+  "Time in which the link is outside its limit"
+  variable t_link_outside::Time
+  "Time in which the ram is too slow"
+  variable t_ram_slow::Time
+relations
+  initial t_link_outside = 0
+  initial t_ram_slow = 0
+  der(t_link_outside) = ifelse(time > t_settled, ifelse(abs(link_deviation) > link_limit, 1.0, 0.0), 0.0)
+  der(t_ram_slow) = ifelse(time > t_moving, ifelse(x_mm > x_slowing, ifelse(rate_mm_s < rate_limit, 1.0, 0.0), 0.0), 0.0)
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuator.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.8,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"x_mm": 0.1, "t_link_outside": 0.001, "t_ram_slow": 0.01},
+        "expect": {"final": {"x_mm": 0.0, "t_link_outside": 0.0, "t_ram_slow": 0.0}}
+      }
+    }
+  }
+}
+end

@@ -1,0 +1,58 @@
+"""
+Defines the terminals that every model of the input filter has.
+
+Use it for a filter of your own: connect its parts between the bus side and the drive side.
+"""
+partial component PartialInputFilter
+  "Positive terminal on the bus side"
+  bus_p = Pin() {^bus_p}
+  "Negative terminal on the bus side"
+  bus_n = Pin() {^bus_n}
+  "Positive terminal on the drive side, called the link"
+  link_p = Pin() {^link_p}
+  "Negative terminal on the drive side"
+  link_n = Pin() {^link_n}
+  "Voltage at the drive"
+  variable v_link::Voltage
+relations
+  v_link = link_p.v - link_n.v
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/PartialInputFilter.svg"}
+  },
+  "_links": {
+    "bus_p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0},
+          "diagram": {"iconName": "pos", "x1": -30, "y1": 170, "x2": 30, "y2": 230, "rot": 0}
+        }
+      }
+    },
+    "bus_n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0},
+          "diagram": {"iconName": "neg", "x1": -30, "y1": 770, "x2": 30, "y2": 830, "rot": 0}
+        }
+      }
+    },
+    "link_p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0},
+          "diagram": {"iconName": "pos", "x1": 970, "y1": 170, "x2": 1030, "y2": 230, "rot": 0}
+        }
+      }
+    },
+    "link_n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0},
+          "diagram": {"iconName": "neg", "x1": 970, "y1": 770, "x2": 1030, "y2": 830, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

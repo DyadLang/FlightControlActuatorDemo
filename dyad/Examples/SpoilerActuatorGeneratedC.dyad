@@ -1,10 +1,11 @@
 """
 Runs the recommended design in the sag with the outer controller as generated C.
 
-The C comes from the same blocks, so the result is the same as in `SpoilerActuatorSag`.
+Only the controller is different from `SpoilerActuatorRecommended`. The C comes from the same blocks, so the
+result is the same.
 """
 example component SpoilerActuatorGeneratedC
-  extends SpoilerActuatorSag(generated_c = true)
+  extends SpoilerActuatorRecommended(controller = FlightControlActuatorDemo.Components.CompiledOuterController(Ts = Ts_outer, next_tick = next_tick, field_weakening = field_weakening, w_weakening = w_weakening, w_pos = w_pos, w_speed = w_speed, v_max = v_limit, i_max = i_limit, k_screw = ratio, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m * flux_assumed, m_max = m_max))
 relations
 metadata {
   "Dyad": {

@@ -1,6 +1,8 @@
 "Runs one closing stroke with the published filter."
 analysis SpoilerActuatorTransient
   extends TransientAnalysis(stop = 0.8, abstol = 1e-6, reltol = 1e-6)
+  "Sample period of the outer controller"
+  structural parameter Ts_outer::Real = 5e-4
   "Bus voltage"
   parameter V_bus::Voltage = 270
   "Fall in bus voltage during the sag"
@@ -17,6 +19,8 @@ analysis SpoilerActuatorTransient
   parameter L_filter::Inductance = 300e-6
   "Resistance added in series to damp the filter"
   parameter R_damping::Resistance = 0.12
-  model = SpoilerActuator(V_bus = V_bus, V_drop = V_drop, field_weakening = field_weakening, flux_assumed = flux_assumed, w_current = w_current, w_voltage = w_voltage, L_filter = L_filter, R_damping = R_damping)
+  "Temperature of the winding and the magnets"
+  parameter T_motor::Temperature = 293.15
+  model = SpoilerActuator(Ts_outer = Ts_outer, T_motor = T_motor, V_bus = V_bus, V_drop = V_drop, field_weakening = field_weakening, flux_assumed = flux_assumed, w_current = w_current, w_voltage = w_voltage, L_filter = L_filter, R_damping = R_damping)
 relations
 end

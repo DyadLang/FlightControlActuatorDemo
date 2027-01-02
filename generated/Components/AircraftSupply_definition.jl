@@ -7,10 +7,9 @@
 @doc Markdown.doc"""
    AircraftSupply(; name, V_nominal, V_drop, t_sag, t_edge, __overrides)
 
-Supplies a DC voltage with an optional sag.
+Supplies the voltage of the profile, whatever the current.
 
-An ideal source holds `V_nominal` and falls by `V_drop` at `t_sag`, in a ramp that takes `t_edge`.
-The source has no impedance, so the voltage doesn't depend on the current drawn.
+The source has no impedance. `GeneratorSupply` models the published source behind the bus.
 
 ## Parameters:
 
@@ -30,7 +29,7 @@ The source has no impedance, so the voltage doesn't depend on the current drawn.
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `v`         | Supply voltage                         | V  |
+| `v`         | Voltage at the terminals                         | V  |
 """
 @component function AircraftSupply(; name = nothing, var"V_nominal"=Float64(270), var"V_drop"=Float64(0), var"t_sag"=0.5, var"t_edge"=0.001, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
@@ -87,7 +86,7 @@ The source has no impedance, so the voltage doesn't depend on the current drawn.
   ### Final Path Parameters
 
   ### Variables (declarations)
-  append!(__vars, @variables (v(t)::Real), [description = "Supply voltage"])
+  append!(__vars, @variables (v(t)::Real), [description = "Voltage at the terminals"])
 
   ### Variables (assignments)
   __ovr_v = pop!(__overrides, "v", nothing); isnothing(__ovr_v) || push!(__eqs, v ~ __ovr_v)
@@ -100,6 +99,9 @@ The source has no impedance, so the voltage doesn't depend on the current drawn.
   ### Components
   push!(__systems, @named dc_p = __Dyad__Pin())
   push!(__systems, @named dc_n = __Dyad__Pin())
+  # Subcomponent profile of type FlightControlActuatorDemo.Components.SagProfile
+  __sub_profile_overrides = __pop_subcomponent_overrides!(__overrides, "profile")
+  push!(__systems, @named profile = FlightControlActuatorDemo.Components.SagProfile(; V_nominal=V_nominal, V_drop=V_drop, t_sag=t_sag, t_edge=t_edge, __overrides = __sub_profile_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -113,8 +115,8 @@ The source has no impedance, so the voltage doesn't depend on the current drawn.
   __assertions = []
 
   ### Equations
-  push!(__eqs, v ~ V_nominal - V_drop * min(max((t - t_sag) / t_edge, 0), 1))
-  push!(__eqs, dc_p.v - dc_n.v ~ v)
+  push!(__eqs, v ~ dc_p.v - dc_n.v)
+  push!(__eqs, v ~ profile.y)
   push!(__eqs, dc_p.i + dc_n.i ~ 0)
 
   # Return completely constructed System

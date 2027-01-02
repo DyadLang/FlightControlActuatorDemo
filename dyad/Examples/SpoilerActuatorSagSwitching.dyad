@@ -1,0 +1,28 @@
+"""
+Closes the spoiler in the sag with an inverter that switches at 20 kHz.
+
+The link then carries the switching ripple, which the averaged inverter leaves out. With five pole pairs, a
+dead time also adds a slow movement near 1 kHz. The capacitors of the recommended design keep the link within its limit. Only the drive is different from
+`SpoilerActuatorRecommended`.
+"""
+example component SpoilerActuatorSagSwitching
+  extends SpoilerActuatorRecommended(drive = FlightControlActuatorDemo.Components.SwitchingMotorDrive(t_dead = t_dead, T_motor = T_motor, w_bw = w_current, w_filter = w_voltage, V0 = V_bus, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m * (1 + flux_error), psi_m_control = psi_m * flux_assumed, J = J_motor, m_max = m_max))
+  "Time in which both switches of an inverter leg are off at each change"
+  parameter t_dead::Time = 1e-6
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuatorSag.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.09,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"x_mm": 0.05},
+        "expect": {"final": {"x_mm": 36.46}}
+      }
+    }
+  }
+}
+end

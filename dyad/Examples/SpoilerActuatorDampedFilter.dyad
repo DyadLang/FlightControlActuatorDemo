@@ -5,23 +5,12 @@ The branch is a capacitor in series with a resistor. It damps the filter, so the
 the bus voltage while the motor accelerates.
 """
 example component SpoilerActuatorDampedFilter
-  extends PartialSpoilerActuator
-  filter = FlightControlActuatorDemo.Components.DampedInputFilter(L = L_filter, C = C_filter, R_damping = R_damping, C_branch = C_branch, R_branch = R_branch, V0 = V_bus) {^filter}
-  "Filter inductance"
-  parameter L_filter::Inductance = 300e-6
-  "Filter capacitance"
-  parameter C_filter::Capacitance = 25e-6
-  "Resistance added in series to damp the filter"
-  parameter R_damping::Resistance = 0.12
+  extends SpoilerActuator(filter = FlightControlActuatorDemo.Components.DampedInputFilter(L = L_filter, C = C_filter, R_damping = R_damping, C_branch = C_branch, R_branch = R_branch, V0 = V_bus))
   "Capacitance of the damping branch"
-  parameter C_branch::Capacitance = 100e-6
+  parameter C_branch::Capacitance = 75e-6
   "Resistance of the damping branch"
-  parameter R_branch::Resistance = 1.5
+  parameter R_branch::Resistance = 2
 relations
-  connect(bus.dc_p, filter.bus_p) {^id2}
-  connect(bus.dc_n, filter.bus_n) {^id3}
-  connect(filter.link_p, drive.dc_p) {^id4}
-  connect(filter.link_n, drive.dc_n) {^id5}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuatorDampedFilter.svg"},
@@ -35,19 +24,6 @@ metadata {
         "expect": {"final": {"x_mm": 0.0, "spoiler.delta_deg": 0.35}}
       }
     }
-  },
-  "_links": {
-    "filter": {
-      "Dyad": {
-        "placement": {
-          "diagram": {"iconName": "default", "x1": 290, "y1": 520, "x2": 450, "y2": 680, "rot": 0}
-        }
-      }
-    },
-    "id2": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id3": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id4": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}}
   }
 }
 end

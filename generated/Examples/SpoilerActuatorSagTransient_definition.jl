@@ -6,7 +6,7 @@
 
 using DyadInterface
 using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
-@component function SpoilerActuatorSagTransient__System(; name = nothing, var"alg"=ODEAlg.AutoImplicit(), var"start"=0, var"stop"=0.8, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, var"V_bus"=270, var"V_drop"=70, var"t_sag"=0.35, var"t_edge"=0.001, var"field_weakening"=true, var"w_rise"=1000, var"w_fall"=1000000.0, var"flux_error"=0, var"flux_assumed"=1.03, var"p"=5, var"L_filter"=0.0003, var"C_filter"=0.000025, var"C_branch"=0.0001, var"R_branch"=1.5, __overrides = Dict{String, Any}())
+@component function SpoilerActuatorSagTransient__System(; name = nothing, var"alg"=ODEAlg.AutoImplicit(), var"start"=0, var"stop"=0.8, var"abstol"=0.000001, var"reltol"=0.000001, var"saveat"=0, var"dtmax"=0, var"dt"=0, var"tstops"=[], var"automatic_discontinuity_detection"=false, var"optimize"=OptimizationLevel.Aggressive(), var"progress"=true, var"respecialize"=false, var"specialization"=SpecializationLevel.Despecialize(), var"verbose"=DEVerbosity.Standard(), var"log_file"="", var"maxiters"=0, var"inline_linear_sccs"=true, var"Ts_outer"=0.00005, var"next_tick"=false, var"V_bus"=270, var"V_drop"=70, var"t_sag"=0.35, var"t_edge"=0.001, var"field_weakening"=true, var"w_weakening"=1000000.0, var"flux_error"=0, var"flux_assumed"=1.03, var"p"=5, var"L_filter"=0.0003, var"C_filter"=0.000025, var"C_branch"=0.000075, var"R_branch"=2, var"i_limit"=22.29, var"v_limit"=0.05766, var"Ls"=0.000225, var"w_voltage"=1000000.0, var"air_load"=1, var"T_motor"=293.15, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -43,13 +43,14 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   haskey(__overrides, "log_file") && (log_file = pop!(__overrides, "log_file"))
   haskey(__overrides, "maxiters") && (maxiters = pop!(__overrides, "maxiters"))
   haskey(__overrides, "inline_linear_sccs") && (inline_linear_sccs = pop!(__overrides, "inline_linear_sccs"))
+  haskey(__overrides, "Ts_outer") && (Ts_outer = pop!(__overrides, "Ts_outer"))
+  haskey(__overrides, "next_tick") && (next_tick = pop!(__overrides, "next_tick"))
   haskey(__overrides, "V_bus") && (V_bus = pop!(__overrides, "V_bus"))
   haskey(__overrides, "V_drop") && (V_drop = pop!(__overrides, "V_drop"))
   haskey(__overrides, "t_sag") && (t_sag = pop!(__overrides, "t_sag"))
   haskey(__overrides, "t_edge") && (t_edge = pop!(__overrides, "t_edge"))
   haskey(__overrides, "field_weakening") && (field_weakening = pop!(__overrides, "field_weakening"))
-  haskey(__overrides, "w_rise") && (w_rise = pop!(__overrides, "w_rise"))
-  haskey(__overrides, "w_fall") && (w_fall = pop!(__overrides, "w_fall"))
+  haskey(__overrides, "w_weakening") && (w_weakening = pop!(__overrides, "w_weakening"))
   haskey(__overrides, "flux_error") && (flux_error = pop!(__overrides, "flux_error"))
   haskey(__overrides, "flux_assumed") && (flux_assumed = pop!(__overrides, "flux_assumed"))
   haskey(__overrides, "p") && (p = pop!(__overrides, "p"))
@@ -57,6 +58,12 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   haskey(__overrides, "C_filter") && (C_filter = pop!(__overrides, "C_filter"))
   haskey(__overrides, "C_branch") && (C_branch = pop!(__overrides, "C_branch"))
   haskey(__overrides, "R_branch") && (R_branch = pop!(__overrides, "R_branch"))
+  haskey(__overrides, "i_limit") && (i_limit = pop!(__overrides, "i_limit"))
+  haskey(__overrides, "v_limit") && (v_limit = pop!(__overrides, "v_limit"))
+  haskey(__overrides, "Ls") && (Ls = pop!(__overrides, "Ls"))
+  haskey(__overrides, "w_voltage") && (w_voltage = pop!(__overrides, "w_voltage"))
+  haskey(__overrides, "air_load") && (air_load = pop!(__overrides, "air_load"))
+  haskey(__overrides, "T_motor") && (T_motor = pop!(__overrides, "T_motor"))
 
   ### Structural Parameters (functions)
 
@@ -140,12 +147,9 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   __local__field_weakening = field_weakening
   append!(__params, @parameters (field_weakening::Bool), [description = "Turns field weakening on"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, field_weakening, __local__field_weakening)
-  __local__w_rise = w_rise
-  append!(__params, @parameters (w_rise::Float64), [description = "Bandwidth of the voltage filter of field weakening while the link voltage rises"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_rise, __local__w_rise)
-  __local__w_fall = w_fall
-  append!(__params, @parameters (w_fall::Float64), [description = "Bandwidth of the voltage filter of field weakening while the link voltage falls"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_fall, __local__w_fall)
+  __local__w_weakening = w_weakening
+  append!(__params, @parameters (w_weakening::Float64), [description = "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_weakening, __local__w_weakening)
   __local__flux_error = flux_error
   append!(__params, @parameters (flux_error::Float64), [description = "Motor flux above its nominal value, as a fraction"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, flux_error, __local__flux_error)
@@ -167,6 +171,24 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   __local__R_branch = R_branch
   append!(__params, @parameters (R_branch::Float64), [description = "Resistance of the damping branch"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, R_branch, __local__R_branch)
+  __local__i_limit = i_limit
+  append!(__params, @parameters (i_limit::Float64), [description = "Limit on the phase current reference, peak"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, i_limit, __local__i_limit)
+  __local__v_limit = v_limit
+  append!(__params, @parameters (v_limit::Float64), [description = "Ram speed limit"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, v_limit, __local__v_limit)
+  __local__Ls = Ls
+  append!(__params, @parameters (Ls::Float64), [description = "Phase inductance of the motor, which the controllers also assume"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, Ls, __local__Ls)
+  __local__w_voltage = w_voltage
+  append!(__params, @parameters (w_voltage::Float64), [description = "Bandwidth of the sensor of the link voltage. The default has almost no effect"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_voltage, __local__w_voltage)
+  __local__air_load = air_load
+  append!(__params, @parameters (air_load::Float64), [description = "Air load, relative to the published one"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, air_load, __local__air_load)
+  __local__T_motor = T_motor
+  append!(__params, @parameters (T_motor::Float64), [description = "Temperature of the winding and the magnets", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_motor, __local__T_motor)
 
   ### Final Parameters (assignments)
 
@@ -182,7 +204,7 @@ using DyadInterface: AbstractTransientAnalysisSpec, TransientAnalysisSpec
   ### Components
   # Subcomponent model of type FlightControlActuatorDemo.Examples.SpoilerActuatorSag
   __sub_model_overrides = __pop_subcomponent_overrides!(__overrides, "model")
-  push!(__systems, @named model = FlightControlActuatorDemo.Examples.SpoilerActuatorSag(; V_bus=V_bus, V_drop=V_drop, t_sag=t_sag, t_edge=t_edge, field_weakening=field_weakening, w_rise=w_rise, w_fall=w_fall, flux_error=flux_error, flux_assumed=flux_assumed, p=p, L_filter=L_filter, C_filter=C_filter, C_branch=C_branch, R_branch=R_branch, __overrides = __sub_model_overrides))
+  push!(__systems, @named model = FlightControlActuatorDemo.Examples.SpoilerActuatorSag(; Ts_outer=Ts_outer, next_tick=next_tick, i_limit=i_limit, v_limit=v_limit, Ls=Ls, w_voltage=w_voltage, air_load=air_load, T_motor=T_motor, V_bus=V_bus, V_drop=V_drop, t_sag=t_sag, t_edge=t_edge, field_weakening=field_weakening, w_weakening=w_weakening, flux_error=flux_error, flux_assumed=flux_assumed, p=p, L_filter=L_filter, C_filter=C_filter, C_branch=C_branch, R_branch=R_branch, __overrides = __sub_model_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -240,6 +262,10 @@ export SpoilerActuatorSagTransient__System
   var"maxiters"::Int = 0
   # Solve the model's linear algebraic loops inline during compilation. Turn this off if compilation fails because the equations have a cycle.
   var"inline_linear_sccs"::Bool = true
+  # Sample period of the outer controller
+  var"Ts_outer"::Float64 = 0.00005
+  # Applies the results of the outer controller one sample later
+  var"next_tick"::Bool = false
   # Nominal bus voltage
   var"V_bus"::Float64 = 270
   # Fall in bus voltage during the sag
@@ -250,10 +276,8 @@ export SpoilerActuatorSagTransient__System
   var"t_edge"::Float64 = 0.001
   # Turns field weakening on
   var"field_weakening"::Bool = true
-  # Bandwidth of the voltage filter of field weakening while the link voltage rises
-  var"w_rise"::Float64 = 1000
-  # Bandwidth of the voltage filter of field weakening while the link voltage falls
-  var"w_fall"::Float64 = 1000000.0
+  # Bandwidth of the filter on the voltage that field weakening reads. The default is no filter
+  var"w_weakening"::Float64 = 1000000.0
   # Motor flux above its nominal value, as a fraction
   var"flux_error"::Float64 = 0
   # Magnet flux that the controllers assume, relative to nominal
@@ -265,29 +289,51 @@ export SpoilerActuatorSagTransient__System
   # Filter capacitance
   var"C_filter"::Float64 = 0.000025
   # Capacitance of the damping branch
-  var"C_branch"::Float64 = 0.0001
+  var"C_branch"::Float64 = 0.000075
   # Resistance of the damping branch
-  var"R_branch"::Float64 = 1.5
-  # Closes the spoiler while the bus sags from 270 V to 200 V. This is the recommended design.
+  var"R_branch"::Float64 = 2
+  # Limit on the phase current reference, peak
+  var"i_limit"::Float64 = 22.29
+  # Ram speed limit
+  var"v_limit"::Float64 = 0.05766
+  # Phase inductance of the motor, which the controllers also assume
+  var"Ls"::Float64 = 0.000225
+  # Bandwidth of the sensor of the link voltage. The default has almost no effect
+  var"w_voltage"::Float64 = 1000000.0
+  # Air load, relative to the published one
+  var"air_load"::Float64 = 1
+  # Temperature of the winding and the magnets
+  var"T_motor"::Float64 = 293.15
+  # Closes the spoiler while the bus sags from 270 V to 200 V.
   # 
-  # It has the damping branch across the link and field weakening in the controller. Field weakening
-  # reads the link voltage through a filter. Without that filter, it can amplify the oscillation of the
-  # input filter. The controllers assume 3 % more magnet flux than nominal. This keeps voltage in
-  # reserve for a motor with more flux.
-  var"model"::Union{Nothing, System} = FlightControlActuatorDemo.Examples.SpoilerActuatorSag(; name=:SpoilerActuatorSag)
-  __system::System = SpoilerActuatorSagTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs", var"V_bus"=var"V_bus", var"V_drop"=var"V_drop", var"t_sag"=var"t_sag", var"t_edge"=var"t_edge", var"field_weakening"=var"field_weakening", var"w_rise"=var"w_rise", var"w_fall"=var"w_fall", var"flux_error"=var"flux_error", var"flux_assumed"=var"flux_assumed", var"p"=var"p", var"L_filter"=var"L_filter", var"C_filter"=var"C_filter", var"C_branch"=var"C_branch", var"R_branch"=var"R_branch")
+  # It has the filter that passes the usual check: the published filter capacitor of 25 µF and a damping branch.
+  # The outer controller samples every 0.05 ms, which is one of the corrections that the analysis compares.
+  # `SpoilerActuatorRecommended` has larger capacitors and a slower controller.
+  # 
+  # Late in the sag, the motor reaches its current limit. Field weakening then decreases the torque current
+  # when the link voltage falls, so the power follows the voltage. Without delay, this damps the input filter.
+  # With a slow controller, the power follows too late, and this filter oscillates at half the sample rate.
+  # The controllers assume 3 % more magnet flux than nominal. This keeps voltage in reserve for a motor with
+  # more flux, and it increases the current.
+  var"model"::Union{Nothing, System} = FlightControlActuatorDemo.Examples.SpoilerActuatorSag(; name=:SpoilerActuatorSag, Ts_outer=Ts_outer, next_tick=next_tick)
+  __system::System = SpoilerActuatorSagTransient__System(; name, var"alg"=var"alg", var"start"=var"start", var"stop"=var"stop", var"abstol"=var"abstol", var"reltol"=var"reltol", var"saveat"=var"saveat", var"dtmax"=var"dtmax", var"dt"=var"dt", var"tstops"=var"tstops", var"automatic_discontinuity_detection"=var"automatic_discontinuity_detection", var"optimize"=var"optimize", var"progress"=var"progress", var"respecialize"=var"respecialize", var"specialization"=var"specialization", var"verbose"=var"verbose", var"log_file"=var"log_file", var"maxiters"=var"maxiters", var"inline_linear_sccs"=var"inline_linear_sccs", var"Ts_outer"=var"Ts_outer", var"next_tick"=var"next_tick", var"V_bus"=var"V_bus", var"V_drop"=var"V_drop", var"t_sag"=var"t_sag", var"t_edge"=var"t_edge", var"field_weakening"=var"field_weakening", var"w_weakening"=var"w_weakening", var"flux_error"=var"flux_error", var"flux_assumed"=var"flux_assumed", var"p"=var"p", var"L_filter"=var"L_filter", var"C_filter"=var"C_filter", var"C_branch"=var"C_branch", var"R_branch"=var"R_branch", var"i_limit"=var"i_limit", var"v_limit"=var"v_limit", var"Ls"=var"Ls", var"w_voltage"=var"w_voltage", var"air_load"=var"air_load", var"T_motor"=var"T_motor")
 end
 
 function __dyad_base_analysis_spec(spec::SpoilerActuatorSagTransient__Spec)
   overrides = Dict{SymbolicT, SymbolicT}()
   no_namespace_model = toggle_namespacing(spec.model, false)
+  push!(overrides, no_namespace_model.i_limit => spec.var"i_limit")
+  push!(overrides, no_namespace_model.v_limit => spec.var"v_limit")
+  push!(overrides, no_namespace_model.Ls => spec.var"Ls")
+  push!(overrides, no_namespace_model.w_voltage => spec.var"w_voltage")
+  push!(overrides, no_namespace_model.air_load => spec.var"air_load")
+  push!(overrides, no_namespace_model.T_motor => spec.var"T_motor")
   push!(overrides, no_namespace_model.V_bus => spec.var"V_bus")
   push!(overrides, no_namespace_model.V_drop => spec.var"V_drop")
   push!(overrides, no_namespace_model.t_sag => spec.var"t_sag")
   push!(overrides, no_namespace_model.t_edge => spec.var"t_edge")
   push!(overrides, no_namespace_model.field_weakening => spec.var"field_weakening")
-  push!(overrides, no_namespace_model.w_rise => spec.var"w_rise")
-  push!(overrides, no_namespace_model.w_fall => spec.var"w_fall")
+  push!(overrides, no_namespace_model.w_weakening => spec.var"w_weakening")
   push!(overrides, no_namespace_model.flux_error => spec.var"flux_error")
   push!(overrides, no_namespace_model.flux_assumed => spec.var"flux_assumed")
   push!(overrides, no_namespace_model.p => spec.var"p")

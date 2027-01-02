@@ -1,0 +1,26 @@
+"""
+Closes the spoiler in the same sag on an ideal bus.
+
+The difference from `SpoilerActuatorSag` shows what the published supply changes.
+
+The bus follows the voltage profile whatever the current is, so it adds no damping to the filter.
+"""
+example component SpoilerActuatorSagIdealBus
+  extends SpoilerActuatorSag(bus = FlightControlActuatorDemo.Components.AircraftSupply(V_nominal = V_bus, V_drop = V_drop, t_sag = t_sag, t_edge = t_edge))
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuatorSag.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.8,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"x_mm": 0.1, "spoiler.delta_deg": 0.05},
+        "expect": {"final": {"x_mm": 0.0, "spoiler.delta_deg": 0.35}}
+      }
+    }
+  }
+}
+end

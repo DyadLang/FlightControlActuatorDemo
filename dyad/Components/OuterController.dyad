@@ -4,34 +4,25 @@ Controls position and speed, and sets the current references, on one clock.
 - **Position:** proportional, limited to `v_max`.
 - **Speed:** PI on motor speed. Its output is the q-axis current, limited to `i_max`.
 - **Field weakening:** `FieldWeakeningReference` adds the negative d-axis current that keeps
-  the motor inside the available voltage. `field_weakening` turns it on. It reads the link voltage
-  through a filter that follows a falling voltage faster than a rising one.
+  the motor inside the available voltage. `field_weakening` turns it on, and `w_weakening` can filter
+  the link voltage that it reads.
+
+At the current limit, a lower link voltage leaves less current for the torque, so the power of the motor
+follows the voltage. Without delay, this damps an input filter. With a long sample period, the power
+follows too late, and the filter can oscillate.
 
 This component has no continuous-time parts, so it can be exported as C.
 """
-component OuterController@[input clk extends Discrete]
-  "Ram position command"
-  x_ref = RealInput@[clk]() {^x_ref}
-  "Measured ram position"
-  x = RealInput@[clk]() {^x}
-  "Measured motor speed"
-  w = RealInput@[clk]() {^w}
-  "Measured DC voltage"
-  v_dc = RealInput@[clk]() {^v_dc}
-  "Direct-axis current reference"
-  i_d_ref = RealOutput@[clk]() {^i_d_ref}
-  "Quadrature-axis current reference"
-  i_q_ref = RealOutput@[clk]() {^i_q_ref}
+component OuterController
+  extends FlightControlActuatorDemo.Interfaces.PartialOuterController()
   position_loop = PositionLoop(w_pos = w_pos, v_max = v_max, k_screw = k_screw) {^position_loop}
   speed_pi = DiscreteComponents.DiscretePIDParallel(with_D = false, kp = kp, ki = ki, y_max = i_max) {^speed_pi}
-  voltage_filter = VoltageFilter(w_rise = w_rise, w_fall = w_fall) {^voltage_filter}
+  voltage_filter = VoltageFilter(w_bw = w_weakening) {^voltage_filter}
   weakening = ElectricDriveDemoComponents.Components.FieldWeakeningReference(enable = field_weakening, i_max = i_max, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m, m_max = m_max) {^weakening}
   "Turns field weakening on"
   parameter field_weakening::Boolean = false
-  "Bandwidth of the voltage filter of field weakening while the link voltage rises"
-  parameter w_rise::AngularVelocity = 1000
-  "Bandwidth of the voltage filter of field weakening while the link voltage falls"
-  parameter w_fall::AngularVelocity = 1e6
+  "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"
+  parameter w_weakening::AngularVelocity = 1e6
   "Position-loop bandwidth"
   parameter w_pos::AngularVelocity = 40.6
   "Speed-loop bandwidth"
@@ -41,7 +32,7 @@ component OuterController@[input clk extends Discrete]
   "Largest peak phase current reference"
   parameter i_max::Current = 22.29
   "Motor turns in radians per meter of ram travel"
-  parameter k_screw::Real = 30872
+  parameter k_screw::Real(units = "rad/m") = 30872
   "Inertia at the motor shaft, including everything it moves"
   parameter J_total::MomentOfInertia = 2.774e-5
   "Number of pole pairs"
@@ -55,70 +46,22 @@ component OuterController@[input clk extends Discrete]
   "Usable part of the linear modulation range, the same as in the current controller"
   parameter m_max::Real = 0.95
   "Speed-loop gain"
-  final parameter kp::Real = J_total * w_speed / (1.5 * p * psi_m)
+  final parameter kp::Real(units = "A*s/rad") = J_total * w_speed / (1.5 * p * psi_m)
   "Speed-loop integral gain, for a zero at a quarter of the bandwidth"
-  final parameter ki::Real = kp * w_speed / 4
+  final parameter ki::Real(units = "A/rad") = kp * w_speed / 4
 relations
-  connect(x_ref, position_loop.x_ref) {^id11}
-  connect(x, position_loop.x) {^id12}
-  connect(position_loop.w_ref, speed_pi.u_s) {^id13}
-  connect(w, speed_pi.u_m, weakening.w) {^id14}
-  connect(speed_pi.y, weakening.i_q_in) {^id15}
-  connect(v_dc, voltage_filter.u) {^id16}
-  connect(voltage_filter.y, weakening.v_dc) {^id17}
-  connect(weakening.i_d_ref, i_d_ref) {^id18}
-  connect(weakening.i_q_ref, i_q_ref) {^id19}
+  connect(x_ref, position_loop.x_ref) {^id5}
+  connect(x, position_loop.x) {^id6}
+  connect(position_loop.w_ref, speed_pi.u_s) {^id7}
+  connect(w, speed_pi.u_m, weakening.w) {^id8}
+  connect(speed_pi.y, weakening.i_q_in) {^id9}
+  connect(v_dc, voltage_filter.u) {^id10}
+  connect(voltage_filter.y, weakening.v_dc) {^id11}
+  connect(weakening.i_d_ref, i_d_ref) {^id12}
+  connect(weakening.i_q_ref, i_q_ref) {^id13}
 metadata {
   "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/OuterController.svg"}},
   "_links": {
-    "x_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 116, "x2": 0, "y2": 216, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 160, "x2": 0, "y2": 260, "rot": 0}
-        }
-      }
-    },
-    "x": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 280, "x2": 0, "y2": 380, "rot": 0}
-        }
-      }
-    },
-    "w": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 616, "x2": 0, "y2": 716, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 420, "x2": 0, "y2": 520, "rot": 0}
-        }
-      }
-    },
-    "v_dc": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "input", "x1": -100, "y1": 783, "x2": 0, "y2": 883, "rot": 0},
-          "diagram": {"iconName": "input", "x1": -100, "y1": 570, "x2": 0, "y2": 670, "rot": 0}
-        }
-      }
-    },
-    "i_d_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "output", "x1": 1000, "y1": 283, "x2": 1100, "y2": 383, "rot": 0},
-          "diagram": {"iconName": "output", "x1": 1000, "y1": 240, "x2": 1100, "y2": 340, "rot": 0}
-        }
-      }
-    },
-    "i_q_ref": {
-      "Dyad": {
-        "placement": {
-          "icon": {"iconName": "output", "x1": 1000, "y1": 616, "x2": 1100, "y2": 716, "rot": 0},
-          "diagram": {"iconName": "output", "x1": 1000, "y1": 400, "x2": 1100, "y2": 500, "rot": 0}
-        }
-      }
-    },
     "position_loop": {
       "Dyad": {
         "placement": {
@@ -136,63 +79,63 @@ metadata {
     "voltage_filter": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 420, "y1": 550, "x2": 560, "y2": 690, "rot": 0}
+          "diagram": {"iconName": "default", "x1": 400, "y1": 540, "x2": 560, "y2": 700, "rot": 0}
         }
       }
     },
     "weakening": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 680, "y1": 270, "x2": 880, "y2": 470, "rot": 0}
+          "diagram": {"iconName": "default", "x1": 650, "y1": 270, "x2": 850, "y2": 470, "rot": 0}
         }
       }
     },
-    "id11": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id12": {
+    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id6": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 70, "y": 330}, {"x": 70, "y": 290}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 90, "y": 330}, {"x": 90, "y": 290}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id13": {
+    "id7": {
       "Dyad": {
         "edges": [{"S": 1, "M": [{"x": 345, "y": 250}, {"x": 345, "y": 206.5}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id14": {
+    "id8": {
       "Dyad": {
         "edges": [
           {"S": 1, "M": [], "E": -1},
           {"S": -1, "M": [{"x": 345, "y": 289}], "E": 2},
-          {"S": -1, "M": [{"x": 600, "y": 470}, {"x": 600, "y": 370}], "E": 3}
+          {"S": -1, "M": [{"x": 586, "y": 470}, {"x": 586, "y": 370}], "E": 3}
         ],
         "junctions": [{"x": 345, "y": 470}],
         "renderStyle": "standard"
       }
     },
-    "id15": {
+    "id9": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 620, "y": 250}, {"x": 620, "y": 320}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 606, "y": 250}, {"x": 606, "y": 320}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id16": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id17": {
+    "id10": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id11": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 640, "y": 620}, {"x": 640, "y": 420}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 626, "y": 620}, {"x": 626, "y": 420}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id18": {
+    "id12": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 940, "y": 337}, {"x": 940, "y": 290}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 888, "y": 337}, {"x": 888, "y": 290}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id19": {
+    "id13": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 940, "y": 403}, {"x": 940, "y": 450}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 888, "y": 403}, {"x": 888, "y": 450}], "E": 2}],
         "renderStyle": "standard"
       }
     }

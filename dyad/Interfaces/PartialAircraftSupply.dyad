@@ -1,0 +1,54 @@
+"""
+Defines the terminals and the voltage profile that every model of the aircraft supply has.
+
+A supply that extends this component decides how closely the bus follows the profile.
+"""
+partial component PartialAircraftSupply
+  "Positive terminal"
+  dc_p = Pin() {^dc_p}
+  "Negative terminal"
+  dc_n = Pin() {^dc_n}
+  profile = FlightControlActuatorDemo.Components.SagProfile(V_nominal = V_nominal, V_drop = V_drop, t_sag = t_sag, t_edge = t_edge) {^profile}
+  "Normal voltage"
+  parameter V_nominal::Voltage = 270
+  "Fall in voltage during the sag"
+  parameter V_drop::Voltage = 0
+  "Start of the sag"
+  parameter t_sag::Time = 0.5
+  "Time in which the voltage falls"
+  parameter t_edge::Time = 1e-3
+  "Voltage at the terminals"
+  variable v::Voltage
+relations
+  v = dc_p.v - dc_n.v
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/PartialAircraftSupply.svg"}
+  },
+  "_links": {
+    "dc_p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0},
+          "diagram": {"iconName": "pos", "x1": 1350, "y1": 438, "x2": 1450, "y2": 538, "rot": 0}
+        }
+      }
+    },
+    "dc_n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0},
+          "diagram": {"iconName": "neg", "x1": 1350, "y1": 750, "x2": 1450, "y2": 850, "rot": 0}
+        }
+      }
+    },
+    "profile": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 60, "y1": 110, "x2": 220, "y2": 270, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

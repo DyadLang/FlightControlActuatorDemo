@@ -16,7 +16,8 @@ the power that the motor takes.
 `AveragedInverter` in the motor library follows a voltage command instead, which removes link
 changes without any delay. That is good enough on a stiff supply, but not behind a filter.
 
-Not included: switching ripple, dead time, overmodulation and inverter losses.
+Not included: switching ripple, dead time, overmodulation and inverter losses. `SwitchingInverter`
+adds the ripple.
 
 ## Parameters:
 
@@ -36,6 +37,7 @@ from the machine neutral and currents are positive when they flow into the compo
 Every component on one connection shares the same rotor frame. ([`DQPort`](@ref))
  * `m_d` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
  * `m_q` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
+ * `w` - This connector represents a real signal as an input to a component ([`RealInput`](@ref))
 
 ## Variables
 
@@ -90,6 +92,7 @@ Every component on one connection shares the same rotor frame. ([`DQPort`](@ref)
   ### Final Path Parameters
   append!(__vars, @variables (m_d(t)::Real), [input = true])
   append!(__vars, @variables (m_q(t)::Real), [input = true])
+  append!(__vars, @variables (w(t)::Real), [input = true])
 
   ### Variables (declarations)
   append!(__vars, @variables (v_dc(t)::Real), [description = "Link voltage"])
@@ -142,12 +145,12 @@ Every component on one connection shares the same rotor frame. ([`DQPort`](@ref)
   push!(__eqs, v_dc ~ dc_p.v - dc_n.v)
   push!(__eqs, i_dc ~ dc_p.i)
   push!(__eqs, dc_p.i + dc_n.i ~ 0)
-  push!(__eqs, use ~ sqrt(m_d ^ 2 + m_q ^ 2 + 1e-12) * sqrt(3) / m_max)
-  push!(__eqs, k_lim ~ ifelse(use > 1, 1 / use, 1.0))
+  push!(__eqs, use ~ FlightControlActuatorDemo.sqrt(m_d ^ 2 + m_q ^ 2 + 1e-12) * FlightControlActuatorDemo.sqrt(3) / m_max)
+  push!(__eqs, k_lim ~ FlightControlActuatorDemo.ifelse(use > 1, 1 / use, 1.0))
+  push!(__eqs, P_dc ~ v_dc * i_dc)
   push!(__eqs, port.v_d ~ k_lim * m_d * v_dc)
   push!(__eqs, port.v_q ~ k_lim * m_q * v_dc)
   push!(__eqs, i_dc ~ -(1.5 * k_lim * (m_d * port.i_d + m_q * port.i_q)))
-  push!(__eqs, P_dc ~ v_dc * i_dc)
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

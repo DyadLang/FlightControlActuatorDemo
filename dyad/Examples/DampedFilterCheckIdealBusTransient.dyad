@@ -1,0 +1,20 @@
+"Runs the check of the filter with the damping branch on an ideal bus."
+analysis DampedFilterCheckIdealBusTransient
+  extends TransientAnalysis(stop = 0.06, abstol = 1e-6, reltol = 1e-6)
+  "Bus voltage"
+  parameter V_bus::Voltage = 270
+  "Fall in bus voltage before the load starts"
+  parameter V_drop::Voltage = 0
+  "Power of the load"
+  parameter P::Power = 4600
+  "Filter inductance"
+  parameter L_filter::Inductance = 300e-6
+  "Filter capacitance"
+  parameter C_filter::Capacitance = 25e-6
+  "Capacitance of the damping branch"
+  parameter C_branch::Capacitance = 75e-6
+  "Resistance of the damping branch"
+  parameter R_branch::Resistance = 2
+  model = DampedFilterCheckIdealBus(V_bus = V_bus, V_drop = V_drop, P = P, L_filter = L_filter, C_filter = C_filter, C_branch = C_branch, R_branch = R_branch)
+relations
+end

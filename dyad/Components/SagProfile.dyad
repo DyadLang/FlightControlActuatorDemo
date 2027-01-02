@@ -1,0 +1,32 @@
+"""
+Gives the bus voltage against time: constant, with an optional sag.
+
+The voltage holds `V_nominal` and falls by `V_drop` at `t_sag`, in a ramp that takes `t_edge`.
+"""
+component SagProfile
+  "Bus voltage that the supply should hold"
+  y = RealOutput() {^y}
+  "Normal voltage"
+  parameter V_nominal::Voltage = 270
+  "Fall in voltage during the sag"
+  parameter V_drop::Voltage = 0
+  "Start of the sag"
+  parameter t_sag::Time = 0.5
+  "Time in which the voltage falls"
+  parameter t_edge::Time = 1e-3
+relations
+  y = V_nominal - V_drop * min(max((time - t_sag) / t_edge, 0), 1)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/SagProfile.svg"}},
+  "_links": {
+    "y": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "output", "x1": 1000, "y1": 450, "x2": 1100, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "output", "x1": 1000, "y1": 450, "x2": 1100, "y2": 550, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

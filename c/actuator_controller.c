@@ -815,8 +815,8 @@ anon_2 = config->voltage_filter_V0;
 /* equation voltage_filter₊v_f(t)SYNshiftn1 = if first_tick@8 then anon@2 else voltage_filter₊v_f(t)@5 */
 voltage_filter_v_f_u28_t_u29_SYNshiftn1 = ((first_tick_8) ? (anon_2) : (voltage_filter_v_f_u28_t_u29_5));
 
-/* equation voltage_filter₊v_f(t) = +(*(+(1, *(-1, exp(*(-1, if <(voltage_filter₊u(t), voltage_filter₊v_f(t)SYNshiftn1) then getfield(when(config, clock1), :w_fall) else getfield(when(config, clock1), :w_rise), 0.0005)))), +(voltage_filter₊u(t), *(-1, voltage_filter₊v_f(t)SYNshiftn1))), voltage_filter₊v_f(t)SYNshiftn1) */
-voltage_filter_v_f_u28_t_u29 = ((((((1.0) + (((-1.0) * (exp_f64(((((-1.0) * (((((voltage_filter_u_u28_t_u29) < (voltage_filter_v_f_u28_t_u29_SYNshiftn1))) ? (config->w_falL) : (config->w_rise))))) * (0.0005)))))))) * (((voltage_filter_u_u28_t_u29) + (((-1.0) * (voltage_filter_v_f_u28_t_u29_SYNshiftn1))))))) + (voltage_filter_v_f_u28_t_u29_SYNshiftn1));
+/* equation voltage_filter₊v_f(t) = +(*(+(voltage_filter₊u(t), *(-1, voltage_filter₊v_f(t)SYNshiftn1)), +(1, *(-1, exp(*(-1, getfield(when(config, clock1), :w_weakening), 0.00025))))), voltage_filter₊v_f(t)SYNshiftn1) */
+voltage_filter_v_f_u28_t_u29 = ((((((voltage_filter_u_u28_t_u29) + (((-1.0) * (voltage_filter_v_f_u28_t_u29_SYNshiftn1))))) * (((1.0) + (((-1.0) * (exp_f64(((((-1.0) * (config->w_weakening))) * (0.00025)))))))))) + (voltage_filter_v_f_u28_t_u29_SYNshiftn1));
 
 /* equation voltage_filter₊y(t) = voltage_filter₊v_f(t) */
 voltage_filter_y_u28_t_u29 = voltage_filter_v_f_u28_t_u29;
@@ -881,8 +881,8 @@ anon_3 = 0LL;
 /* equation speed_pi₊eI(t)SYNshiftn1 = if first_tick@9 then Float64(anon@3) else speed_pi₊eI(t)@6 */
 speed_pi_eI_u28_t_u29_SYNshiftn1 = ((first_tick_9) ? (((double)(anon_3))) : (speed_pi_eI_u28_t_u29_6));
 
-/* equation speed_pi₊I(t) = +(*(speed_pi₊eI(t)SYNshiftn1, /(*(1/ /4, getfield(when(config, clock1), :J_total), ^(getfield(when(config, clock1), :w_speed), 2)), *(1.5, getfield(when(config, clock1), :p), getfield(when(config, clock1), :psi_m))), 0.0005), speed_pi₊I(t)SYNshiftn1) */
-speed_pi_I_u28_t_u29 = ((((((speed_pi_eI_u28_t_u29_SYNshiftn1) * (((((((0.25) * (config->J_total))) * (caret_f64_i64_f1365eec(config->w_speed, 2LL)))) / (((((1.5) * (config->p))) * (config->psi_m))))))) * (0.0005))) + (speed_pi_I_u28_t_u29_SYNshiftn1));
+/* equation speed_pi₊I(t) = +(speed_pi₊I(t)SYNshiftn1, *(speed_pi₊eI(t)SYNshiftn1, /(*(1/ /4, getfield(when(config, clock1), :J_total), ^(getfield(when(config, clock1), :w_speed), 2)), *(1.5, getfield(when(config, clock1), :p), getfield(when(config, clock1), :psi_m))), 0.00025)) */
+speed_pi_I_u28_t_u29 = ((speed_pi_I_u28_t_u29_SYNshiftn1) + (((((speed_pi_eI_u28_t_u29_SYNshiftn1) * (((((((0.25) * (config->J_total))) * (caret_f64_i64_f1365eec(config->w_speed, 2LL)))) / (((((1.5) * (config->p))) * (config->psi_m))))))) * (0.00025))));
 
 /* equation speed_pi₊v(t) = +(speed_pi₊uff(t), *(/(*(getfield(when(config, clock1), :J_total), getfield(when(config, clock1), :w_speed)), *(1.5, getfield(when(config, clock1), :p), getfield(when(config, clock1), :psi_m))), +(*(speed_pi₊u_s(t), getfield(when(config, clock1), :speed_pi₊wp)), *(-1, speed_pi₊u_m(t)))), speed_pi₊I(t)) */
 speed_pi_v_u28_t_u29 = ((((speed_pi_uff_u28_t_u29) + (((((((config->J_total) * (config->w_speed))) / (((((1.5) * (config->p))) * (config->psi_m))))) * (((((speed_pi_u_s_u28_t_u29) * (config->speed_pi_wp))) + (((-1.0) * (speed_pi_u_m_u28_t_u29))))))))) + (speed_pi_I_u28_t_u29));

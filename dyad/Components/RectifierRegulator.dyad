@@ -1,0 +1,100 @@
+"""
+Holds the output voltage of the boost rectifier with the published controller.
+
+A proportional-integral voltage loop sets the direct-axis current. Two proportional current loops with
+decoupling set the duty cycles. The quadrature-axis current has a reference of zero.
+"""
+component RectifierRegulator
+  "Voltage that the regulator holds"
+  v_ref = RealInput() {^v_ref}
+  "Measured output voltage"
+  v = RealInput() {^v}
+  "Measured direct-axis current"
+  i_d = RealInput() {^i_d}
+  "Measured quadrature-axis current"
+  i_q = RealInput() {^i_q}
+  "Direct-axis duty cycle"
+  d_d = RealOutput() {^d_d}
+  "Quadrature-axis duty cycle"
+  d_q = RealOutput() {^d_q}
+  "Current gain per volt"
+  parameter K_p::Real(units = "A/V") = 1
+  "Integral gain per volt and second"
+  parameter K_i::Real(units = "A/(V*s)") = 3300
+  "Duty cycle per ampere of current error"
+  parameter K_dq::Real(units = "1/A") = 0.0126
+  "Inductance of one phase"
+  parameter L::Inductance = 18e-6
+  "Electrical frequency of the generator"
+  parameter w_e::AngularVelocity = 2 * pi * 60
+  "Output voltage at the start"
+  parameter V0::Voltage = 270
+  "Generator voltage, for a start without load"
+  parameter E_d::Voltage = 200
+  "Integral part of the current reference"
+  variable i_int::Current
+  "Direct-axis current reference"
+  variable i_d_ref::Current
+relations
+  initial i_int = -E_d / (K_dq * V0)
+  der(i_int) = K_i * (v_ref - v)
+  i_d_ref = K_p * (v_ref - v) + i_int
+  d_d = K_dq * (i_d - i_d_ref) + 3 * w_e * L * i_q / v
+  d_q = K_dq * i_q - 3 * w_e * L * i_d / v
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/RectifierRegulator.svg"},
+    "labels": [{"label": "$(instance)", "x": 500, "y": -95, "rot": 0}]
+  },
+  "_links": {
+    "v_ref": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "input", "x1": -100, "y1": 450, "x2": 0, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "v": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "input", "x1": 850, "y1": 1000, "x2": 950, "y2": 1100, "rot": 270},
+          "diagram": {"iconName": "input", "x1": 850, "y1": 1000, "x2": 950, "y2": 1100, "rot": 270}
+        }
+      }
+    },
+    "i_d": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "input", "x1": 450, "y1": 1000, "x2": 550, "y2": 1100, "rot": 270},
+          "diagram": {"iconName": "input", "x1": 450, "y1": 1000, "x2": 550, "y2": 1100, "rot": 270}
+        }
+      }
+    },
+    "i_q": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "input", "x1": 650, "y1": 1000, "x2": 750, "y2": 1100, "rot": 270},
+          "diagram": {"iconName": "input", "x1": 650, "y1": 1000, "x2": 750, "y2": 1100, "rot": 270}
+        }
+      }
+    },
+    "d_d": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "output", "x1": 50, "y1": 1000, "x2": 150, "y2": 1100, "rot": 90},
+          "diagram": {"iconName": "output", "x1": 50, "y1": 1000, "x2": 150, "y2": 1100, "rot": 90}
+        }
+      }
+    },
+    "d_q": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "output", "x1": 250, "y1": 1000, "x2": 350, "y2": 1100, "rot": 90},
+          "diagram": {"iconName": "output", "x1": 250, "y1": 1000, "x2": 350, "y2": 1100, "rot": 90}
+        }
+      }
+    }
+  }
+}
+end

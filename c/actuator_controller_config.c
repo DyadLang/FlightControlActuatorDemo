@@ -1,4 +1,6 @@
-/* Default parameters of the Dyad component OuterController. */
+/* Default parameters of the Dyad component OuterController. They are not the settings of
+ * the recommended design, which has field_weakening = true and psi_m = 1.03 * 0.0149.
+ * The actuator model sets these with actuator_controller_configure. Do the same in a drive. */
 #include "actuator_controller.h"
 
 Config actuator_controller_config(void) {
@@ -17,10 +19,9 @@ Config actuator_controller_config(void) {
         .speed_pi_wp = 1.0,
         .v_max = 0.05766,
         .voltage_filter_V0 = 270.0,
-        .w_falL = 1.0e6,
         .w_pos = 40.6,
-        .w_rise = 1000.0,
         .w_speed = 628.3185307179587,
+        .w_weakening = 1.0e6,
         .weakening_k_v = 0.98,
     };
     return config;
@@ -31,19 +32,18 @@ Config actuator_controller_config(void) {
 void actuator_controller_configure(Config *config, const double *settings) {
     *config = actuator_controller_config();
     config->field_weakening = settings[0] > 0.5;
-    config->w_pos = settings[1];
-    config->w_speed = settings[2];
-    config->v_max = settings[3];
-    config->i_max = settings[4];
-    config->k_screw = settings[5];
-    config->J_total = settings[6];
-    config->p = settings[7];
-    config->Rs = settings[8];
-    config->Ls = settings[9];
-    config->psi_m = settings[10];
-    config->m_max = settings[11];
-    config->w_rise = settings[12];
-    config->w_falL = settings[13];
+    config->w_weakening = settings[1];
+    config->w_pos = settings[2];
+    config->w_speed = settings[3];
+    config->v_max = settings[4];
+    config->i_max = settings[5];
+    config->k_screw = settings[6];
+    config->J_total = settings[7];
+    config->p = settings[8];
+    config->Rs = settings[9];
+    config->Ls = settings[10];
+    config->psi_m = settings[11];
+    config->m_max = settings[12];
 }
 
 size_t actuator_controller_config_size(void) { return sizeof(Config); }

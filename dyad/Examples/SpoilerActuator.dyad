@@ -1,23 +1,141 @@
 """
-Closes an inboard spoiler against the air load, on a 270 V bus, through the published input filter.
+Closes an inboard spoiler against the air load, with the published input filter.
 
 The ram moves from 38.1 mm to 0, which closes the spoiler from 18 degrees. While the motor speeds
-up at its current limit, the drive and the filter oscillate against each other.
+up at its current limit, the drive and the filter oscillate against each other. The supply, the
+filter and the drive can be replaced by others with the same terminals.
+
+The parameters come from a published 270 V inboard spoiler actuator. `data/SOURCES.md` lists each
+one with its source, the conversion to SI units and what had to be assumed.
 """
 example component SpoilerActuator
-  extends PartialSpoilerActuator
-  filter = FlightControlActuatorDemo.Components.InputFilter(L = L_filter, C = C_filter, R_damping = R_damping, V0 = V_bus) {^filter}
+  bus::FlightControlActuatorDemo.Interfaces.PartialAircraftSupply = FlightControlActuatorDemo.Components.GeneratorSupply(V_nominal = V_bus, V_drop = V_drop, t_sag = t_sag, t_edge = t_edge) {^bus}
+  filter::FlightControlActuatorDemo.Interfaces.PartialInputFilter = FlightControlActuatorDemo.Components.InputFilter(L = L_filter, C = C_filter, R_damping = R_damping, V0 = V_bus) {^filter}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+  command = FlightControlActuatorDemo.Components.StrokeCommand(x_start = x_start, stroke = x_end - x_start, rate = (x_end - x_start) / t_command, t_accel = 1e-3, t_start = t_start) {^command}
+  controller::FlightControlActuatorDemo.Components.DigitalOuterController = FlightControlActuatorDemo.Components.DigitalOuterController(Ts = Ts_outer, next_tick = next_tick, field_weakening = field_weakening, w_weakening = w_weakening, w_pos = w_pos, w_speed = w_speed, v_max = v_limit, i_max = i_limit, k_screw = ratio, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m * flux_assumed, m_max = m_max) {^controller}
+  drive::FlightControlActuatorDemo.Components.MotorDrive = FlightControlActuatorDemo.Components.MotorDrive(T_motor = T_motor, w_bw = w_current, w_filter = w_voltage, V0 = V_bus, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m * (1 + flux_error), psi_m_control = psi_m * flux_assumed, J = J_motor, m_max = m_max) {^drive}
+  housing = RotationalComponents.Components.Fixed() {^housing}
+  screw = FlightControlActuatorDemo.Components.ScrewActuator(ratio = ratio, d_bearing = d_bearing, c_screw = c_screw, m_ram = m_ram, d_ram = d_ram, s0 = x_start) {^screw}
+  ram_position = TranslationalComponents.Sensors.PositionSensor() {^ram_position}
+  spoiler = FlightControlActuatorDemo.Components.SpoilerSurface(r_horn = r_horn, c_attach = c_attach, J = J_panel, d_hinge = d_hinge, F_closed = air_load * F_closed, F_knee = air_load * F_knee, F_open = air_load * F_open, phi0 = asin(x_start / r_horn)) {^spoiler}
+  "Applies the results of the outer controller one sample later"
+  structural parameter next_tick::Boolean = false
+  "Sample period of the outer controller, which includes field weakening"
+  structural parameter Ts_outer::Real = 5e-4
+  "Bus voltage"
+  parameter V_bus::Voltage = 270
+  "Fall in bus voltage during the sag"
+  parameter V_drop::Voltage = 0
+  "Start of the sag"
+  parameter t_sag::Time = 0.35
+  "Time in which the bus voltage falls"
+  parameter t_edge::Time = 1e-3
   "Filter inductance"
   parameter L_filter::Inductance = 300e-6
   "Filter capacitance"
   parameter C_filter::Capacitance = 25e-6
   "Resistance added in series to damp the filter"
   parameter R_damping::Resistance = 0.12
+  "Turns field weakening on"
+  parameter field_weakening::Boolean = false
+  "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"
+  parameter w_weakening::AngularVelocity = 1e6
+  "Current-loop bandwidth, a tenth of the 20 kHz switching frequency"
+  parameter w_current::AngularVelocity = 2 * pi * 2000
+  "Bandwidth of the filter on the measured link voltage. The default is no filter"
+  parameter w_voltage::AngularVelocity = 1e6
+  "Number of pole pairs. Assumed, because the source gives none"
+  parameter p::Real = 5
+  "Phase resistance"
+  parameter Rs::Resistance = 0.25
+  "Phase inductance"
+  parameter Ls::Inductance = 0.225e-3
+  "Back-EMF constant of the published DC equivalent, in V s/rad"
+  parameter k_e::ElectricalTorqueConstant = 0.129
+  "Motor flux above its nominal value, as a fraction"
+  parameter flux_error::Real = 0
+  "Temperature of the winding and the magnets"
+  parameter T_motor::Temperature = 293.15
+  "Flux that both controllers assume, relative to nominal"
+  parameter flux_assumed::Real = 1
+  "Usable part of the inverter's linear modulation range"
+  parameter m_max::Real = 0.95
+  "Limit on the phase current reference, peak"
+  parameter i_limit::Current = 22.29
+  "Rotor inertia"
+  parameter J_motor::MomentOfInertia = 2.746e-5
+  "Drag on the motor shaft"
+  parameter d_bearing::RotationalDampingConstant = 3.531e-5
+  "Motor rotation per ram travel"
+  parameter ratio::Real(units = "rad/m") = 30872
+  "Stiffness of the screw and nut"
+  parameter c_screw::TranslationalSpringConstant = 1.576e8
+  "Ram mass"
+  parameter m_ram::Dyad.Mass = 0.951
+  "Drag on the ram"
+  parameter d_ram::TranslationalDampingConstant = 2627
+  "Horn radius"
+  parameter r_horn::Length = 0.12446
+  "Stiffness of the horn and structure in series"
+  parameter c_attach::TranslationalSpringConstant = 5.838e7
+  "Panel inertia about the hinge"
+  parameter J_panel::MomentOfInertia = 4.09
+  "Damping of the panel's motion"
+  parameter d_hinge::RotationalDampingConstant = 192.3
+  "Air load, relative to the published one"
+  parameter air_load::Real = 1
+  "Opening force of the air when the spoiler is closed"
+  parameter F_closed::Dyad.Force = 43.3e3
+  "Opening force of the air at 10 degrees"
+  parameter F_knee::Dyad.Force = 16.5e3
+  "Opening force of the air at 18 degrees"
+  parameter F_open::Dyad.Force = 6.25e3
+  "Position-loop bandwidth"
+  parameter w_pos::AngularVelocity = 40.6
+  "Speed-loop bandwidth"
+  parameter w_speed::AngularVelocity = 2 * pi * 100
+  "Ram speed limit"
+  parameter v_limit::Velocity = 0.05766
+  "Ram position at the start, 18 degrees open"
+  parameter x_start::Length = 0.0381
+  "Commanded ram position, closed"
+  parameter x_end::Length = 0
+  "Time in which the command moves to its new value"
+  parameter t_command::Time = 0.05
+  "Start of the command"
+  parameter t_start::Time = 0.05
+  "Magnet flux linkage, peak"
+  final parameter psi_m::MagneticFlux = k_e / (sqrt(3) * p)
+  "Inertia at the motor shaft, including everything it moves"
+  final parameter J_total::MomentOfInertia = J_motor + (m_ram + J_panel / r_horn ^ 2) / ratio ^ 2
+  "Closing rate of the ram in mm/s"
+  variable rate_mm_s::Real(units = "mm/s")
+  "Ram position in mm"
+  variable x_mm::Real(units = "mm")
+  "Link voltage above or below the bus. It has to stay within 6 V, apart from short transients"
+  variable link_deviation::Voltage
+  "Power drawn by the drive"
+  variable P_drive::Power
 relations
-  connect(bus.dc_p, filter.bus_p) {^id2}
-  connect(bus.dc_n, filter.bus_n) {^id3}
-  connect(filter.link_p, drive.dc_p) {^id4}
-  connect(filter.link_n, drive.dc_n) {^id5}
+  connect(bus.dc_p, filter.bus_p) {^id11}
+  connect(bus.dc_n, filter.bus_n) {^id12}
+  connect(filter.link_p, drive.dc_p) {^id13}
+  connect(filter.link_n, drive.dc_n) {^id14}
+  connect(bus.dc_n, ground.g) {^id15}
+  connect(drive.housing, housing.spline) {^id16}
+  connect(drive.shaft, screw.shaft) {^id17}
+  connect(screw.ram, spoiler.rod, ram_position.flange) {^id18}
+  connect(command.x_ref, controller.x_ref) {^id19}
+  connect(ram_position.s, controller.x) {^id20}
+  connect(drive.w, controller.w) {^id21}
+  connect(drive.v_dc, controller.v_dc) {^id22}
+  connect(controller.i_d_ref, drive.i_d_ref) {^id23}
+  connect(controller.i_q_ref, drive.i_q_ref) {^id24}
+  x_mm = 1000 * screw.ram_mass.s
+  rate_mm_s = -1000 * screw.ram_mass.v
+  link_deviation = drive.v_dc - bus.v
+  P_drive = drive.inverter.P_dc
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuator.svg"},
@@ -33,6 +151,13 @@ metadata {
     }
   },
   "_links": {
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 10, "y1": 520, "x2": 170, "y2": 680, "rot": 0}
+        }
+      }
+    },
     "filter": {
       "Dyad": {
         "placement": {
@@ -40,10 +165,121 @@ metadata {
         }
       }
     },
-    "id2": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id3": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id4": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id5": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}}
+    "ground": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 180, "y1": 730, "x2": 240, "y2": 790, "rot": 0}
+        }
+      }
+    },
+    "command": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 110, "y1": 140, "x2": 230, "y2": 260, "rot": 0}
+        }
+      }
+    },
+    "controller": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 320, "y1": 100, "x2": 520, "y2": 300, "rot": 0}
+        }
+      }
+    },
+    "drive": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 560, "y1": 500, "x2": 760, "y2": 700, "rot": 0}
+        }
+      }
+    },
+    "housing": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 770, "y1": 740, "x2": 830, "y2": 800, "rot": 0}
+        }
+      }
+    },
+    "screw": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 830, "y1": 530, "x2": 970, "y2": 670, "rot": 0}
+        }
+      }
+    },
+    "ram_position": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 960, "y1": 400, "x2": 1040, "y2": 480, "rot": 270}
+        }
+      }
+    },
+    "spoiler": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 1040, "y1": 520, "x2": 1200, "y2": 680, "rot": 0}
+        }
+      }
+    },
+    "id11": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id12": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id13": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id14": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id15": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 210, "y": 648}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id16": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 800, "y": 670}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id17": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id18": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": -1, "M": [], "E": 2},
+          {"S": -1, "M": [], "E": 3}
+        ],
+        "junctions": [{"x": 1000, "y": 600}],
+        "renderStyle": "standard"
+      }
+    },
+    "id19": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id20": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 1000, "y": 120}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id21": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 740, "y": 160}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id22": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 580, "y": 280}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id23": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 693.2, "y": 200}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id24": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 626.6, "y": 240}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
   }
 }
 end

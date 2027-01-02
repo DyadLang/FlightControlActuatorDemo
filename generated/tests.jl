@@ -21,3 +21,5 @@ include("test_internals.jl")
 end
 include("Components/tests.jl")
 include("Examples/tests.jl")
+include("Interfaces/tests.jl")
+include("Tests/tests.jl")

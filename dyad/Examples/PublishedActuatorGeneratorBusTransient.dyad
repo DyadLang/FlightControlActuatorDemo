@@ -1,0 +1,8 @@
+"Runs the first 40 ms of the published opening stroke on the published bus."
+analysis PublishedActuatorGeneratorBusTransient
+  extends TransientAnalysis(stop = 0.04, abstol = 1e-6, reltol = 1e-6, saveat = 5e-6)
+  "Resistance added in series to damp the filter"
+  parameter R_damping::Resistance = 0.12
+  model = PublishedActuatorGeneratorBus(R_damping = R_damping)
+relations
+end

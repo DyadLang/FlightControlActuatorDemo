@@ -1,0 +1,14 @@
+"""
+Runs the outer controller with its generated C instead of the Dyad blocks.
+
+Only the part `core` is different from `DigitalOuterController`.
+"""
+component CompiledOuterController
+  extends DigitalOuterController(core = GeneratedOuterController(Ts = Ts, field_weakening = field_weakening, w_weakening = w_weakening, w_pos = w_pos, w_speed = w_speed, v_max = v_max, i_max = i_max, k_screw = k_screw, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m, m_max = m_max))
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/CompiledOuterController.svg"}
+  }
+}
+end

@@ -1,0 +1,8 @@
+"Runs the supply until the bus voltage is constant."
+analysis SupplyRegulationTransient
+  extends TransientAnalysis(stop = 0.1, abstol = 1e-6, reltol = 1e-6)
+  "Power of the load"
+  parameter P::Power = 4600
+  model = SupplyRegulation(P = P)
+relations
+end

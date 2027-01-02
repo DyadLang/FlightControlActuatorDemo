@@ -16,10 +16,17 @@ end
 
 
 @testset "`FlightControlActuatorDemo.Examples`" begin
+include("DampedFilterCheckIdealBus_test.jl")
+include("DampedFilterCheck_test.jl")
 include("DriveTestRig_test.jl")
+include("PublishedActuatorGeneratorBus_test.jl")
 include("PublishedActuator_test.jl")
+include("PublishedFilterCheck_test.jl")
 include("SpoilerActuatorDampedFilter_test.jl")
 include("SpoilerActuatorGeneratedC_test.jl")
+include("SpoilerActuatorRecommended_test.jl")
+include("SpoilerActuatorSagIdealBus_test.jl")
+include("SpoilerActuatorSagSwitching_test.jl")
 include("SpoilerActuatorSag_test.jl")
 include("SpoilerActuator_test.jl")
 end

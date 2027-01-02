@@ -1,8 +1,12 @@
 """
 Runs the outer controller as it runs on the actuator, with clock, samplers and holds.
 
-The clock has the period `Ts`. There is one sampler per input, `OuterController` or its generated
-C, and a hold on each output.
+The clock has the period `Ts`. There is one sampler per input and a hold on each output. The part
+`core` computes the references: `OuterController`, or its generated C in `CompiledOuterController`.
+
+By default, each result leaves at its own tick. The current loop then needs about 50 µs to follow it.
+With `next_tick`, the two delay blocks hold each result for one period. The delay of a real processor
+is between these two.
 """
 component DigitalOuterController
   "Ram position command"
@@ -18,24 +22,23 @@ component DigitalOuterController
   "Quadrature-axis current reference"
   i_q_ref = RealOutput() {^i_q_ref}
   clock = DiscreteComponents.PeriodicClock(final dt = Ts) {^clock}
-  sample_x_ref = DiscreteComponents.Sampler() {^sample_x_ref}
-  sample_x = DiscreteComponents.Sampler() {^sample_x}
-  sample_w = DiscreteComponents.Sampler() {^sample_w}
-  sample_v_dc = DiscreteComponents.Sampler() {^sample_v_dc}
-  core = OuterController(field_weakening = field_weakening, w_rise = w_rise, w_fall = w_fall, w_pos = w_pos, w_speed = w_speed, v_max = v_max, i_max = i_max, k_screw = k_screw, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m, m_max = m_max) if !generated_c {^core}
-  c_core = GeneratedOuterController(final Ts = Ts, field_weakening = field_weakening, w_rise = w_rise, w_fall = w_fall, w_pos = w_pos, w_speed = w_speed, v_max = v_max, i_max = i_max, k_screw = k_screw, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m, m_max = m_max) if generated_c {^c_core}
-  hold_d = DiscreteComponents.ZeroOrderHold() {^hold_d}
-  hold_q = DiscreteComponents.ZeroOrderHold() {^hold_q}
-  "Runs the C generated from `OuterController` instead of the Dyad blocks"
-  structural parameter generated_c::Boolean = false
+  sample_x_ref = DiscreteComponents.Sampler(initial_condition = 0) {^sample_x_ref}
+  sample_x = DiscreteComponents.Sampler(initial_condition = 0) {^sample_x}
+  sample_w = DiscreteComponents.Sampler(initial_condition = 0) {^sample_w}
+  sample_v_dc = DiscreteComponents.Sampler(initial_condition = 0) {^sample_v_dc}
+  core::FlightControlActuatorDemo.Interfaces.PartialOuterController = OuterController(field_weakening = field_weakening, w_weakening = w_weakening, w_pos = w_pos, w_speed = w_speed, v_max = v_max, i_max = i_max, k_screw = k_screw, J_total = J_total, p = p, Rs = Rs, Ls = Ls, psi_m = psi_m, m_max = m_max) {^core}
+  hold_d = DiscreteComponents.ZeroOrderHold(initial_condition = 0) {^hold_d}
+  hold_q = DiscreteComponents.ZeroOrderHold(initial_condition = 0) {^hold_q}
+  delay_d = ComputingDelay(next_tick = next_tick) {^delay_d}
+  delay_q = ComputingDelay(next_tick = next_tick) {^delay_q}
+  "Applies each result one period later"
+  structural parameter next_tick::Boolean = false
   "Sample period"
-  structural parameter Ts::Real = 5e-4
+  structural parameter Ts::Real = 5e-5
   "Turns field weakening on"
   parameter field_weakening::Boolean = false
-  "Bandwidth of the voltage filter of field weakening while the link voltage rises"
-  parameter w_rise::AngularVelocity = 1000
-  "Bandwidth of the voltage filter of field weakening while the link voltage falls"
-  parameter w_fall::AngularVelocity = 1e6
+  "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"
+  parameter w_weakening::AngularVelocity = 1e6
   "Position-loop bandwidth"
   parameter w_pos::AngularVelocity = 40.6
   "Speed-loop bandwidth"
@@ -45,7 +48,7 @@ component DigitalOuterController
   "Largest peak phase current reference"
   parameter i_max::Current = 22.29
   "Motor turns in radians per meter of ram travel"
-  parameter k_screw::Real = 30872
+  parameter k_screw::Real(units = "rad/m") = 30872
   "Inertia at the motor shaft, including everything it moves"
   parameter J_total::MomentOfInertia = 2.774e-5
   "Number of pole pairs"
@@ -59,28 +62,21 @@ component DigitalOuterController
   "Usable part of the linear modulation range, the same as in the current controller"
   parameter m_max::Real = 0.95
 relations
-  connect(x_ref, sample_x_ref.u) {^id16}
-  connect(x, sample_x.u) {^id17}
-  connect(w, sample_w.u) {^id18}
-  connect(v_dc, sample_v_dc.u) {^id19}
-  connect(hold_d.y, i_d_ref) {^id20}
-  connect(hold_q.y, i_q_ref) {^id21}
-  connect(sample_v_dc.y, clock.y) {^id22}
-  if generated_c
-    connect(sample_x_ref.y, c_core.x_ref) {^id23}
-    connect(sample_x.y, c_core.x) {^id24}
-    connect(sample_w.y, c_core.w) {^id25}
-    connect(sample_v_dc.y, c_core.v_dc) {^id26}
-    connect(c_core.i_d_ref, hold_d.u) {^id27}
-    connect(c_core.i_q_ref, hold_q.u) {^id28}
-  else
-    connect(sample_x_ref.y, core.x_ref) {^id29}
-    connect(sample_x.y, core.x) {^id30}
-    connect(sample_w.y, core.w) {^id31}
-    connect(sample_v_dc.y, core.v_dc) {^id32}
-    connect(core.i_d_ref, hold_d.u) {^id33}
-    connect(core.i_q_ref, hold_q.u) {^id34}
-  end
+  connect(x_ref, sample_x_ref.u) {^id17}
+  connect(x, sample_x.u) {^id18}
+  connect(w, sample_w.u) {^id19}
+  connect(v_dc, sample_v_dc.u) {^id20}
+  connect(hold_d.y, i_d_ref) {^id21}
+  connect(hold_q.y, i_q_ref) {^id22}
+  connect(sample_v_dc.y, clock.y) {^id23}
+  connect(sample_x_ref.y, core.x_ref) {^id24}
+  connect(sample_x.y, core.x) {^id25}
+  connect(sample_w.y, core.w) {^id26}
+  connect(sample_v_dc.y, core.v_dc) {^id27}
+  connect(core.i_d_ref, delay_d.u) {^id28}
+  connect(core.i_q_ref, delay_q.u) {^id29}
+  connect(delay_d.y, hold_d.u) {^id30}
+  connect(delay_q.y, hold_q.u) {^id31}
 metadata {
   "Dyad": {
     "icons": {"default": "dyad://FlightControlActuatorDemo/DigitalOuterController.svg"}
@@ -172,125 +168,139 @@ metadata {
     "core": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 470, "y1": 180, "x2": 710, "y2": 420, "rot": 0}
-        }
-      }
-    },
-    "c_core": {
-      "Dyad": {
-        "placement": {
-          "diagram": {"iconName": "default", "x1": 470, "y1": 580, "x2": 710, "y2": 820, "rot": 0}
+          "diagram": {"iconName": "default", "x1": 400, "y1": 300, "x2": 640, "y2": 540, "rot": 0}
         }
       }
     },
     "hold_d": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 830, "y1": 385, "x2": 920, "y2": 475, "rot": 0}
+          "diagram": {
+            "iconName": "default",
+            "x1": 860,
+            "y1": 335.0,
+            "x2": 950,
+            "y2": 425.0,
+            "rot": 0
+          }
         }
       }
     },
     "hold_q": {
       "Dyad": {
         "placement": {
-          "diagram": {"iconName": "default", "x1": 830, "y1": 525, "x2": 920, "y2": 615, "rot": 0}
+          "diagram": {
+            "iconName": "default",
+            "x1": 860,
+            "y1": 465.0,
+            "x2": 950,
+            "y2": 555.0,
+            "rot": 0
+          }
         }
       }
     },
-    "id16": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "delay_d": {
+      "Dyad": {
+        "placement": {
+          "diagram": {
+            "iconName": "default",
+            "x1": 720,
+            "y1": 335.0,
+            "x2": 810,
+            "y2": 425.0,
+            "rot": 0
+          }
+        }
+      }
+    },
+    "delay_q": {
+      "Dyad": {
+        "placement": {
+          "diagram": {
+            "iconName": "default",
+            "x1": 720,
+            "y1": 465.0,
+            "x2": 810,
+            "y2": 555.0,
+            "rot": 0
+          }
+        }
+      }
+    },
     "id17": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id18": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id19": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
-    "id20": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 960, "y": 430}, {"x": 960, "y": 333}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
+    "id20": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id21": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 960, "y": 570}, {"x": 960, "y": 666}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 980, "y": 380.0}, {"x": 980, "y": 333}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id22": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 290, "y": 833}, {"x": 290, "y": 935}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 980, "y": 510.0}, {"x": 980, "y": 666}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id23": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 430, "y": 166}, {"x": 430, "y": 620}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 290, "y": 833}, {"x": 290, "y": 935}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id24": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 360, "y": 500}, {"x": 360, "y": 700}], "E": 2}],
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 360, "y": 166}, {"x": 360, "y": 339.84000000000003}],
+            "E": 2
+          }
+        ],
         "renderStyle": "standard"
       }
     },
     "id25": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 325, "y": 666}, {"x": 325, "y": 740}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 320, "y": 500}, {"x": 320, "y": 420.0}], "E": 2}],
         "renderStyle": "standard"
       }
     },
     "id26": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 290, "y": 833}, {"x": 290, "y": 780}], "E": 2}],
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 340, "y": 666}, {"x": 340, "y": 459.84000000000003}],
+            "E": 2
+          }
+        ],
         "renderStyle": "standard"
       }
     },
     "id27": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 750, "y": 660}, {"x": 750, "y": 430}], "E": 2}],
+        "edges": [
+          {
+            "S": 1,
+            "M": [{"x": 360, "y": 833}, {"x": 360, "y": 499.91999999999996}],
+            "E": 2
+          }
+        ],
         "renderStyle": "standard"
       }
     },
-    "id28": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 790, "y": 740}, {"x": 790, "y": 570}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
+    "id28": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
     "id29": {
       "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 430, "y": 166}, {"x": 430, "y": 220}], "E": 2}],
+        "edges": [{"S": 1, "M": [{"x": 680, "y": 460.0}, {"x": 680, "y": 510.0}], "E": 2}],
         "renderStyle": "standard"
       }
     },
-    "id30": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 360, "y": 500}, {"x": 360, "y": 300}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
-    "id31": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 325, "y": 666}, {"x": 325, "y": 340}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
-    "id32": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 290, "y": 833}, {"x": 290, "y": 380}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
-    "id33": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 750, "y": 260}, {"x": 750, "y": 430}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    },
-    "id34": {
-      "Dyad": {
-        "edges": [{"S": 1, "M": [{"x": 790, "y": 340}, {"x": 790, "y": 570}], "E": 2}],
-        "renderStyle": "standard"
-      }
-    }
+    "id30": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id31": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}}
   }
 }
 end

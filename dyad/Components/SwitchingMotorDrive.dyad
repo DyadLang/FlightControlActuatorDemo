@@ -1,0 +1,18 @@
+"""
+Represents the same drive with an inverter that switches, so the link carries its ripple.
+
+Only the inverter is different from `MotorDrive`. The current loop samples twice in each switching period, so `Ts` also sets
+the switching frequency. Use it for short runs, because every switching
+period takes many solver steps.
+"""
+component SwitchingMotorDrive
+  extends MotorDrive(inverter = SwitchingInverter(f_sw = 1 / (2 * Ts), m_max = m_max, p = p, t_dead = t_dead))
+  "Time in which both switches of a leg are off at each change"
+  parameter t_dead::Time = 1e-6
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/SwitchingMotorDrive.svg"}
+  }
+}
+end

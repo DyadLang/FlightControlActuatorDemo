@@ -1,0 +1,51 @@
+"""
+Runs the start of a closing stroke with an inverter that switches.
+
+The solver step stays below 0.2 µs, so that no pulse is missed. Until 0.09 s, the run takes about two
+minutes. A whole stroke needs `stop = 0.72` and about a quarter of an hour.
+"""
+analysis SpoilerActuatorSagSwitchingTransient
+  extends TransientAnalysis(stop = 0.09, abstol = 1e-6, reltol = 1e-6, dtmax = 2e-7, maxiters = 100000000, saveat = 1e-6)
+  "Sample period of the outer controller"
+  structural parameter Ts_outer::Real = 2.5e-4
+  "Whether the results of the outer controller act one sample later"
+  structural parameter next_tick::Boolean = false
+  "Nominal bus voltage"
+  parameter V_bus::Voltage = 270
+  "Fall in bus voltage during the sag"
+  parameter V_drop::Voltage = 70
+  "Time at which the sag starts"
+  parameter t_sag::Time = 0.35
+  "Time in which the bus voltage falls"
+  parameter t_edge::Time = 1e-3
+  "Turns field weakening on"
+  parameter field_weakening::Boolean = true
+  "Motor flux above its nominal value, as a fraction"
+  parameter flux_error::Real = 0
+  "Magnet flux that the controllers assume, relative to nominal"
+  parameter flux_assumed::Real = 1.03
+  "Number of pole pairs"
+  parameter p::Real = 5
+  "Filter inductance"
+  parameter L_filter::Inductance = 300e-6
+  "Filter capacitance"
+  parameter C_filter::Capacitance = 100e-6
+  "Capacitance of the damping branch"
+  parameter C_branch::Capacitance = 200e-6
+  "Resistance of the damping branch"
+  parameter R_branch::Resistance = 2
+  "Ram position at the start. A short stroke reaches the highest power sooner"
+  parameter x_start::Length = 0.0381
+  "Start of the command"
+  parameter t_start::Time = 0.05
+  "Time in which both switches of an inverter leg are off at each change"
+  parameter t_dead::Time = 1e-6
+  "Air load, relative to the published one"
+  parameter air_load::Real = 1
+  "Ram speed limit"
+  parameter v_limit::Velocity = 0.05766
+  "Temperature of the winding and the magnets"
+  parameter T_motor::Temperature = 293.15
+  model = SpoilerActuatorSagSwitching(next_tick = next_tick, t_dead = t_dead, air_load = air_load, x_start = x_start, t_start = t_start, v_limit = v_limit, Ts_outer = Ts_outer, T_motor = T_motor, V_bus = V_bus, V_drop = V_drop, t_sag = t_sag, t_edge = t_edge, field_weakening = field_weakening, flux_error = flux_error, flux_assumed = flux_assumed, p = p, L_filter = L_filter, C_filter = C_filter, C_branch = C_branch, R_branch = R_branch)
+relations
+end

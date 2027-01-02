@@ -33,7 +33,7 @@ component SpoilerSurface
   "Initial angle"
   parameter phi0::Angle = 0
   "Spoiler angle in degrees"
-  variable delta_deg::Real
+  variable delta_deg::Real(units = "deg")
 relations
   connect(rod, attachment.flange_a) {^id8}
   connect(attachment.flange_b, horn.rod) {^id9}

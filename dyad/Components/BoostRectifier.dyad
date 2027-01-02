@@ -1,0 +1,133 @@
+"""
+Converts three-phase power to DC at given duty cycles, averaged over each switching period.
+
+The rectifier works in both directions, so it also returns power from the bus to the generator. The
+equations are the published average model, in which the three phase inductors act as `3*L`:
+
+```math
+3L \\frac{di_d}{dt} = v_d + 3 \\omega L i_q - d_d v_{dc}
+```
+```math
+3L \\frac{di_q}{dt} = v_q - 3 \\omega L i_d - d_q v_{dc}
+```
+```math
+i_{dc} = \\frac{3}{2} \\left(d_d i_d + d_q i_q\\right)
+```
+
+The duty cycles refer to voltages between two phases, so their magnitude can't be larger than 1. The
+rectifier can therefore only raise the voltage. Not included: switching ripple and losses.
+"""
+component BoostRectifier
+  "Positive DC terminal"
+  dc_p = Pin() {^dc_p}
+  "Negative DC terminal"
+  dc_n = Pin() {^dc_n}
+  "Three-phase input"
+  port = ElectricDriveDemoComponents.Interfaces.DQPort() {^port}
+  "Direct-axis duty cycle"
+  d_d = RealInput() {^d_d}
+  "Quadrature-axis duty cycle"
+  d_q = RealInput() {^d_q}
+  "Direct-axis current, measured"
+  i_d_out = RealOutput() {^i_d_out}
+  "Quadrature-axis current, measured"
+  i_q_out = RealOutput() {^i_q_out}
+  "Output voltage, measured"
+  v_out = RealOutput() {^v_out}
+  "Inductance of one phase"
+  parameter L::Inductance = 18e-6
+  "Electrical frequency of the generator"
+  parameter w_e::AngularVelocity = 2 * pi * 60
+  "Direct-axis current"
+  variable i_d::Current
+  "Quadrature-axis current"
+  variable i_q::Current
+  "Output voltage"
+  variable v_dc::Voltage
+  "Magnitude of the duty cycle. Above 1, the rectifier can't follow"
+  variable use::Real
+  "Factor that limits the duty cycles"
+  variable k_lim::Real
+relations
+  i_d = port.i_d
+  i_q = port.i_q
+  v_dc = dc_p.v - dc_n.v
+  use = sqrt(d_d ^ 2 + d_q ^ 2)
+  k_lim = 1 / max(1, use)
+  3 * L * der(i_d) = port.v_d + 3 * w_e * L * i_q - k_lim * d_d * v_dc
+  3 * L * der(i_q) = port.v_q - 3 * w_e * L * i_d - k_lim * d_q * v_dc
+  dc_p.i = -1.5 * k_lim * (d_d * i_d + d_q * i_q)
+  dc_p.i + dc_n.i = 0
+  i_d_out = i_d
+  i_q_out = i_q
+  v_out = v_dc
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/BoostRectifier.svg"}},
+  "_links": {
+    "dc_p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0},
+          "diagram": {"iconName": "pos", "x1": 950, "y1": 150, "x2": 1050, "y2": 250, "rot": 0}
+        }
+      }
+    },
+    "dc_n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0},
+          "diagram": {"iconName": "neg", "x1": 950, "y1": 750, "x2": 1050, "y2": 850, "rot": 0}
+        }
+      }
+    },
+    "port": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": -50, "y1": 450, "x2": 50, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "default", "x1": -50, "y1": 450, "x2": 50, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "d_d": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 50, "y1": -100, "x2": 150, "y2": 0, "rot": 90},
+          "diagram": {"iconName": "default", "x1": 50, "y1": -50, "x2": 150, "y2": 50, "rot": 90}
+        }
+      }
+    },
+    "d_q": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 250, "y1": -100, "x2": 350, "y2": 0, "rot": 90},
+          "diagram": {"iconName": "default", "x1": 250, "y1": -50, "x2": 350, "y2": 50, "rot": 90}
+        }
+      }
+    },
+    "i_d_out": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 450, "y1": -100, "x2": 550, "y2": 0, "rot": 270},
+          "diagram": {"iconName": "default", "x1": 450, "y1": -50, "x2": 550, "y2": 50, "rot": 270}
+        }
+      }
+    },
+    "i_q_out": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 650, "y1": -100, "x2": 750, "y2": 0, "rot": 270},
+          "diagram": {"iconName": "default", "x1": 650, "y1": -50, "x2": 750, "y2": 50, "rot": 270}
+        }
+      }
+    },
+    "v_out": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 850, "y1": -100, "x2": 950, "y2": 0, "rot": 270},
+          "diagram": {"iconName": "default", "x1": 850, "y1": -50, "x2": 950, "y2": 50, "rot": 270}
+        }
+      }
+    }
+  }
+}
+end

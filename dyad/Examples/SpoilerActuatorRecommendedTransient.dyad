@@ -1,0 +1,10 @@
+"""
+Runs one closing stroke of the recommended design in a sag.
+
+The analysis needs its own values, so that a tolerance can change them. If you change the design, change it here and in
+`SpoilerActuatorRecommended`. The test group `Code` compares the two.
+"""
+analysis SpoilerActuatorRecommendedTransient
+  extends SpoilerActuatorSagTransient(C_filter = 100e-6, C_branch = 200e-6, Ts_outer = 2.5e-4)
+relations
+end

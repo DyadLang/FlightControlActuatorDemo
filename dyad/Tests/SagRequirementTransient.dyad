@@ -1,0 +1,14 @@
+"Closes the spoiler in the sag and measures how long the link and the ram miss their limits."
+analysis SagRequirementTransient
+  extends TransientAnalysis(stop = 0.8, abstol = 1e-6, reltol = 1e-6)
+  "Sample period of the outer controller"
+  structural parameter Ts_outer::Real = 2.5e-4
+  "Filter capacitance"
+  parameter C_filter::Capacitance = 100e-6
+  "Capacitance of the damping branch"
+  parameter C_branch::Capacitance = 200e-6
+  "Limit on the phase current reference, peak"
+  parameter i_limit::Current = 22.29
+  model = SagRequirement(Ts_outer = Ts_outer, C_filter = C_filter, C_branch = C_branch, i_limit = i_limit)
+relations
+end

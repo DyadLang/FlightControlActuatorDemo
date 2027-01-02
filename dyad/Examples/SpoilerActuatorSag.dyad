@@ -1,13 +1,18 @@
 """
-Closes the spoiler while the bus sags from 270 V to 200 V. This is the recommended design.
+Closes the spoiler while the bus sags from 270 V to 200 V.
 
-It has the damping branch across the link and field weakening in the controller. Field weakening
-reads the link voltage through a filter. Without that filter, it can amplify the oscillation of the
-input filter. The controllers assume 3 % more magnet flux than nominal. This keeps voltage in
-reserve for a motor with more flux.
+It has the filter that passes the usual check: the published filter capacitor of 25 µF and a damping branch.
+The outer controller samples every 0.05 ms, which is one of the corrections that the analysis compares.
+`SpoilerActuatorRecommended` has larger capacitors and a slower controller.
+
+Late in the sag, the motor reaches its current limit. Field weakening then decreases the torque current
+when the link voltage falls, so the power follows the voltage. Without delay, this damps the input filter.
+With a slow controller, the power follows too late, and this filter oscillates at half the sample rate.
+The controllers assume 3 % more magnet flux than nominal. This keeps voltage in reserve for a motor with
+more flux, and it increases the current.
 """
 example component SpoilerActuatorSag
-  extends SpoilerActuatorDampedFilter(V_drop = 70, field_weakening = true, flux_assumed = 1.03)
+  extends SpoilerActuatorDampedFilter(V_drop = 70, field_weakening = true, flux_assumed = 1.03, Ts_outer = 5e-5)
 relations
 metadata {
   "Dyad": {

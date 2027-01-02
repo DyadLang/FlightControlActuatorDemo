@@ -1,0 +1,26 @@
+"""
+Closes the spoiler in the sag with the recommended design.
+
+The filter has 100 µF directly across the link, and a branch of 200 µF in series with 2 Ω. The outer
+controller samples every 0.25 ms. With this filter, the link also stays within its limit with an inverter
+that switches (`SpoilerActuatorSagSwitching`).
+"""
+example component SpoilerActuatorRecommended
+  extends SpoilerActuatorSag(C_filter = 100e-6, C_branch = 200e-6, Ts_outer = 2.5e-4)
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/SpoilerActuatorSag.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.8,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"x_mm": 0.1, "spoiler.delta_deg": 0.05},
+        "expect": {"final": {"x_mm": 0.0, "spoiler.delta_deg": 0.35}}
+      }
+    }
+  }
+}
+end

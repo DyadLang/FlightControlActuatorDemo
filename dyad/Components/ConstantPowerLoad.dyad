@@ -1,0 +1,61 @@
+"""
+Takes constant power from the link, as an ideal drive does.
+
+This is the load that is often used to check an input filter without a model of the drive. When the
+voltage falls, the current rises:
+
+```math
+i = \\frac{P}{v}
+```
+
+The power rises from zero to `P` in the time `t_ramp`. Later it steps up by a small fraction, which
+shows whether an oscillation dies out. Below `v_min`, the load is a resistor.
+"""
+component ConstantPowerLoad
+  "Positive terminal"
+  p = Pin() {^p}
+  "Negative terminal"
+  n = Pin() {^n}
+  "Power"
+  parameter P::Power
+  "Start of the power ramp"
+  parameter t_start::Time = 5e-3
+  "Duration of the power ramp"
+  parameter t_ramp::Time = 15e-3
+  "Time of the step"
+  parameter t_step::Time = 30e-3
+  "Step in the power, as a fraction"
+  parameter step::Real = 0.05
+  "Voltage below which the load is a resistor"
+  parameter v_min::Voltage = 100
+  "Voltage across the load"
+  variable v::Voltage
+  "Power that the load asks for"
+  variable P_load::Power
+relations
+  v = p.v - n.v
+  P_load = P * min(1, max(0, (time - t_start) / t_ramp)) * ifelse(time < t_step, 1, 1 + step)
+  p.i = P_load * v / max(v, v_min) ^ 2
+  p.i + n.i = 0
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/ConstantPowerLoad.svg"}},
+  "_links": {
+    "p": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0},
+          "diagram": {"iconName": "pos", "x1": -50, "y1": 150, "x2": 50, "y2": 250, "rot": 0}
+        }
+      }
+    },
+    "n": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0},
+          "diagram": {"iconName": "neg", "x1": -50, "y1": 750, "x2": 50, "y2": 850, "rot": 0}
+        }
+      }
+    }
+  }
+}
+end

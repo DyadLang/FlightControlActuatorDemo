@@ -5,12 +5,15 @@
 
 
 @doc Markdown.doc"""
-   MotorDrive(; name, Ts, w_bw, w_filter, V0, p, Rs, Ls, psi_m, psi_m_control, J, m_max, __overrides)
+   MotorDrive(; name, Ts, w_bw, w_filter, V0, p, Rs, Ls, psi_m, psi_m_control, J, m_max, T_motor, T_ref, a_copper, a_magnet, __overrides)
 
 Represents a permanent-magnet motor with its inverter, sensors and sampled current loop.
 
 It draws from the link whatever power the motor needs. With a fast current loop that power doesn't
 depend on the link voltage, so the drive behaves as a constant-power load.
+
+The winding resistance rises with the motor temperature and the magnet flux falls. The controller keeps
+the values for 20 °C.
 
 ## Parameters:
 
@@ -27,6 +30,10 @@ depend on the link voltage, so the drive behaves as a constant-power load.
 | `psi_m_control`         | Magnet flux linkage that the controller assumes                         | Wb  |   psi_m |
 | `J`         | Rotor inertia                         | kg.m2  |    |
 | `m_max`         | Usable part of the linear modulation range                         | --  |   0.95 |
+| `T_motor`         | Temperature of the winding and the magnets                         | K  |   293.15 |
+| `T_ref`         | Temperature at which the resistance and the flux have their given values                         | K  |   293.15 |
+| `a_copper`         | Relative change of the copper resistance per kelvin                         | 1/K  |   0.00393 |
+| `a_magnet`         | Relative change of the magnet flux per kelvin. A typical value for samarium-cobalt magnets                         | 1/K  |   -0.0004 |
 
 ## Connectors
 
@@ -39,7 +46,7 @@ depend on the link voltage, so the drive behaves as a constant-power load.
  * `w` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
  * `v_dc` - This connector represents a real signal as an output from a component ([`RealOutput`](@ref))
 """
-@component function MotorDrive(; name = nothing, var"Ts"=0.000025, var"w_bw"=2 * pi * 2000, var"w_filter"=Float64(1000000.0), var"V0"=Float64(270), var"p"=nothing, var"Rs"=nothing, var"Ls"=nothing, var"psi_m"=nothing, var"J"=nothing, var"m_max"=0.95, var"psi_m_control"=nothing, __overrides = Dict{String, Any}())
+@component function MotorDrive(; name = nothing, var"Ts"=0.000025, var"w_bw"=2 * pi * 2000, var"w_filter"=Float64(1000000.0), var"V0"=Float64(270), var"p"=nothing, var"Rs"=nothing, var"Ls"=nothing, var"psi_m"=nothing, var"J"=nothing, var"m_max"=0.95, var"T_motor"=293.15, var"T_ref"=293.15, var"a_copper"=0.00393, var"a_magnet"=-0.0004, var"psi_m_control"=nothing, __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -68,6 +75,10 @@ depend on the link voltage, so the drive behaves as a constant-power load.
   haskey(__overrides, "psi_m") && (psi_m = pop!(__overrides, "psi_m"))
   haskey(__overrides, "J") && (J = pop!(__overrides, "J"))
   haskey(__overrides, "m_max") && (m_max = pop!(__overrides, "m_max"))
+  haskey(__overrides, "T_motor") && (T_motor = pop!(__overrides, "T_motor"))
+  haskey(__overrides, "T_ref") && (T_ref = pop!(__overrides, "T_ref"))
+  haskey(__overrides, "a_copper") && (a_copper = pop!(__overrides, "a_copper"))
+  haskey(__overrides, "a_magnet") && (a_magnet = pop!(__overrides, "a_magnet"))
   haskey(__overrides, "psi_m_control") && (psi_m_control = pop!(__overrides, "psi_m_control"))
 
   ### Deferred keyword defaults (defaults referencing other keyword arguments)
@@ -116,6 +127,18 @@ depend on the link voltage, so the drive behaves as a constant-power load.
   __local__m_max = m_max
   append!(__params, @parameters (m_max::Real), [description = "Usable part of the linear modulation range"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, m_max, __local__m_max)
+  __local__T_motor = T_motor
+  append!(__params, @parameters (T_motor::Real), [description = "Temperature of the winding and the magnets", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_motor, __local__T_motor)
+  __local__T_ref = T_ref
+  append!(__params, @parameters (T_ref::Real), [description = "Temperature at which the resistance and the flux have their given values", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_ref, __local__T_ref)
+  __local__a_copper = a_copper
+  append!(__params, @parameters (a_copper::Real), [description = "Relative change of the copper resistance per kelvin"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, a_copper, __local__a_copper)
+  __local__a_magnet = a_magnet
+  append!(__params, @parameters (a_magnet::Real), [description = "Relative change of the magnet flux per kelvin. A typical value for samarium-cobalt magnets"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, a_magnet, __local__a_magnet)
 
   ### Final Parameters (assignments)
 
@@ -152,7 +175,7 @@ depend on the link voltage, so the drive behaves as a constant-power load.
   __sub_motor_dict["i_d.initial"] = ModelingToolkit.default_to_parentscope(0)
   __sub_motor_dict["i_q.initial"] = ModelingToolkit.default_to_parentscope(0)
   merge!(__sub_motor_dict, __sub_motor_overrides)
-  push!(__systems, @named motor = ElectricDriveDemoComponents.Components.PMSM(; J=J, p=p, Rs=Rs, Ld=Ls, Lq=Ls, psi_m=psi_m, __overrides = __sub_motor_dict))
+  push!(__systems, @named motor = ElectricDriveDemoComponents.Components.PMSM(; J=J, p=p, Rs=Rs * (1 + a_copper * (T_motor - T_ref)), Ld=Ls, Lq=Ls, psi_m=psi_m * (1 + a_magnet * (T_motor - T_ref)), __overrides = __sub_motor_dict))
   # Subcomponent speed_sensor of type RotationalComponents.Sensors.VelocitySensor
   __sub_speed_sensor_overrides = __pop_subcomponent_overrides!(__overrides, "speed_sensor")
   push!(__systems, @named speed_sensor = RotationalComponents.Sensors.VelocitySensor(; __overrides = __sub_speed_sensor_overrides))
@@ -178,6 +201,7 @@ depend on the link voltage, so the drive behaves as a constant-power load.
   push!(__eqs, connect(motor.shaft, shaft, speed_sensor.spline))
   push!(__eqs, connect(motor.housing, housing))
   push!(__eqs, connect(speed_sensor.w, w))
+  push!(__eqs, connect(speed_sensor.w, inverter.w))
   push!(__eqs, connect(speed_sensor.w, current_loop.w))
   push!(__eqs, connect(voltage_sensor.v, v_dc))
   push!(__eqs, connect(voltage_sensor.v, current_loop.v_dc))

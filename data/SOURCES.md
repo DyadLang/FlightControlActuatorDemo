@@ -31,6 +31,7 @@ The actuator moves an inboard spoiler from a 270 V bus. Tables A.5 to A.7 and se
 | Speed limit | 6.8 V over 3.82 mV·s/rad | 1780 rad/s, or 57.66 mm/s |
 | Position gain | 76 × 1.6 V/in, over 3.82 mV·s/rad | 40.6 1/s |
 | Stroke | 1.5 in, 18° | 38.1 mm |
+| Switching frequency (page 82) | 20 kHz | 20 kHz in the variant that switches |
 
 What to know about the filter:
 
@@ -38,18 +39,29 @@ What to know about the filter:
   the same actuator, 10 µH and 1 mF. By the formula `R C V²/L`, its limit is hundreds of kilowatts, so
   we don't expect it to oscillate. The small filter shows the problem. It isn't the only published
   choice.
-- **The source doesn't claim that 0.65 Ω is enough on an ideal bus.** It reports (page 92) that the
-  system is still unstable with the ideal bus and stable with the impedance of the real bus. It also
-  reports that the real bus clearly reduces the oscillation of the original filter. This model has an
-  ideal bus. A real bus isn't always better: in this model, resistance in the bus reduces the
-  oscillation, but 100 µH and 50 mΩ increase it (the runs `published_bus` and
-  `published_resistive_bus`).
+- **The source reports that 0.65 Ω is enough with the real bus, and not with an ideal bus** (page 92). In this
+  model, 0.65 Ω still fails the requirement in the acceleration, because of the voltage drop
+  (`series_resistor`), and the link oscillates in the sag (`no_branch_resistor`). The source has no sag and no
+  limit of 6 V.
+
+The supply comes from tables A.2 and A.3 and section 4.3:
+
+| Quantity | Published | In the model |
+|---|---|---|
+| Generator | 200 V line to line, 60 Hz, 0.01 Ω | the same, in d/q coordinates |
+| Boost rectifier | 18 µH, 350 µF with 0.01 Ω | the same, averaged |
+| Regulator | three gains of the voltage and current loops | the same |
+| Cable | 1.13 mΩ/ft, 1 nH/ft, 10 ft | 11.3 mΩ. We left out the inductance, see below |
 
 Decisions that the source doesn't settle:
 
 - **Pole pairs.** The source describes the motor by a DC equivalent and gives no pole number. Five
-  pairs are assumed. The number decides how much rate field weakening can recover, and it changes the
-  stability of the link in the sag.
+  pairs are assumed. The number has two effects. It sets the current that field weakening needs in the sag, and so the
+  distance to the current limit. Near this limit, the link can oscillate. It also sets the electrical frequency of
+  the motor. With five pairs, 15 times this frequency is close to the switching frequency. With a dead time, the link
+  current then has a slow component near 1 kHz. The recommended capacitors pass with four, five and six pairs.
+- **Dead time.** The source gives none. We examined no dead time, which is close to a drive that compensates it, and 1 µs
+  without compensation. The averaged inverter has none.
 - **Stiffness units.** The table prints in·lb/rad for the horn and the structure. Read as lbf/in,
   they reproduce the published deflection of 0.4° with the spoiler closed. Read as printed, they
   don't. The model uses lbf/in.
@@ -61,10 +73,41 @@ Decisions that the source doesn't settle:
 - **Controllers.** The sampled current loop, the speed loop and field weakening are ours. The published
   controller is in `PublishedActuator`.
 
-**Comparison.** `PublishedActuator` repeats the published simulation, with its own motor equivalent
-and controller. The published plot (figure 4.31) shows a link voltage between about 145 V and
-385 V during the acceleration, and full speed after about 21 ms. The model gives 138 V to 386 V and
-20.0 ms. This is agreement between two simulations, not a measurement.
+- **The sag.** The source has no sag. The sag to 200 V is a test condition that the supply model imposes, like a
+  programmable supply on a test bench: the generator voltage and the reference of the regulator fall together. With
+  the published reference, the regulator holds the bus above 264 V also when the generator falls by 26 %.
+- **Sample period of 0.5 ms.** This value is our assumption. NXP application note
+  [AN12214](https://www.nxp.com/docs/en/application-note/AN12214.pdf) (revision 1, 2022, section 3.1.2.8) says that the
+  slow loop, which has the speed control, is "usually ten times slower than the fast loop". With one sample for each
+  period of a 20 kHz inverter, this rule gives 0.5 ms. Our current loop samples twice in each period, and the rule then
+  gives 0.25 ms. The recommended design uses 0.25 ms. With the small
+  filter, 0.25 ms fails when all tolerances occur together. That field weakening
+  is in the slow loop, and that it reads the link voltage without a filter, are also our assumptions. The drive of the
+  laboratory test below filters this voltage at 600 rad/s.
+- **Damping.** The source gives no damping for the screw and the horn. Both have 1 % of critical.
+- **Filter inductance.** The source gives 300 µH, and the link is stable with this value. The failing case needs 1.6
+  times as much. The failing case needs about
+  180 µH more. The published inductance of the cable, 1 nH per foot, is very low: two wires close together have about
+  0.1 µH to 0.2 µH per foot. But 100 feet of such a cable add only about 20 µH, and the 10 feet in the model less than 1 % of
+  the filter. The supply has a capacitor of 350 µF in front of the filter, so it cannot add this much either. Another inductor or a second filter in series can. We examined a quarter to seven times the
+  published value. Twice the value is the margin that our requirement asks for.
+- **Temperature.** The source gives none. The resistance of copper and the flux of samarium-cobalt magnets
+  change with typical coefficients, from −40 °C to 120 °C.
+
+**Comparison.** `PublishedActuator` and `PublishedActuatorGeneratorBus` repeat the published simulations, with the
+published motor equivalent and controller. No parameter was adjusted to fit. The readings have an error of a few volts.
+
+| Quantity, while the motor accelerates | Published | Model |
+|---|---|---|
+| Ideal bus (figure 4.31): link voltage | 145 V to 385 V | 138 V to 386 V |
+| Real bus (figure 4.36): link voltage | 214 V to 350 V | 223 V to 341 V |
+| Real bus: bus voltage | 266 V to 282 V | 267 V to 282 V |
+| Real bus: highest current from the bus | 30 A | 26.6 A |
+| Real bus with 0.65 Ω (figure 4.41): link voltage | 255 V to 300 V | 256 V to 302 V |
+
+The current has the largest difference, 11 %. The oscillation of the link voltage is also about 13 % smaller in the
+model, 119 V from lowest to highest against 136 V. We did not examine why. This is agreement between two simulations,
+not a measurement.
 
 ## B. Measured oscillation of a drive behind an LC filter
 
@@ -94,11 +137,13 @@ measured oscillation then decays at about 10 1/s and 46 1/s. The model gives abo
 23 1/s with our version of that control. We didn't find the cause. This control isn't part of the model or of
 any conclusion.
 
-The rig oscillates at 32 Hz and about 0.5 kW. The actuator oscillates at 1.8 kHz and up to 4.6 kW.
+The rig oscillates at 32 Hz and about 0.5 kW. The actuator oscillates at 1.8 kHz and up to 4.6 kW in the
+acceleration, and at 1 kHz in the sag.
 The rig also filters the measured link voltage at 600 rad/s. The drive of the actuator model doesn't,
-because its source describes no such filter. Only field weakening has a voltage filter, which is ours.
-The rig has no field weakening. The measurement therefore supports the mechanism. It doesn't validate
-the drive at 1.8 kHz or the voltages of the spoiler actuator, and we found no measured data for them.
+because its source describes no such filter.
+The rig has no field weakening. The measurement therefore supports the mechanism of the
+first oscillation. It doesn't validate the drive at 1.8 kHz, the voltages of the spoiler actuator or the second
+oscillation in the sag, and we found no measured data for them.
 
 The growth rate is weak evidence. It is a small difference between the damping and the effect of the
 constant power, so a few percent in the filter resistance can change it by half.
@@ -113,9 +158,15 @@ The 6 V is a limit for steady state. Transients have their own limits, and a nor
 reach 200 V for 10 ms. We apply the 6 V while the motor accelerates and after the sag has settled.
 A transient of the link may last 10 ms and reach 60 V from the bus at most. The envelope of a normal
 transient (figure 16) holds 200 V for 10 ms, and it reaches 330 V, which is 60 V above nominal. The lasting
-sag to 200 V is an abnormal case and a stricter example of our own.
+sag to 200 V is abnormal operation: a fault in the electrical system that the protective devices have not yet removed.
+Figure 17 permits any lower voltage for up to 7 s, and at least 240 V after that. In this case, section 4.2.2.2
+permits the equipment to lose performance, unless its own specification says otherwise. Our requirement asks
+the spoiler to close in this time. The depth of 200 V is our choice. The requirement counts an oscillation that passes the
+limit again and again as one transient, which ends after 5 ms within the limit.
 
 The second requirement is also ours: in the sag, the ram keeps 95 % of the published speed
-limit, which is 54.8 mm/s, until the position loop slows it down. An earlier version rounded this up to
-55 mm/s without a reason. The lowest saved rate of the final
-design is 54.83 mm/s, so there is almost no margin.
+limit, which is 54.78 mm/s, until the position loop slows it down. An earlier version rounded this up to
+55 mm/s without a reason. A transient below 10 ms is permitted here too. The recommended design has dips of
+2.1 ms at most, down to 54.1 mm/s, when the bus falls and the motor is cold. An earlier version
+did not permit these dips, and this was a reason for a sample every 0.05 ms. But they do not change the time in which
+the spoiler closes. With more air load and several tolerances together, the ram is too slow for longer (`docs/notes.md`).

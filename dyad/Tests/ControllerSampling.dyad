@@ -1,0 +1,79 @@
+"""
+Gives the outer controller constant measurements and a step in the link voltage.
+
+The step comes 1.1 ms after the start, between two samples. The direct-axis reference changes at the next sample,
+or one sample later with `next_tick`. This delay causes the oscillation of the filter.
+"""
+test component ControllerSampling
+  x_ref = BlockComponents.Sources.Constant(k = 0.01) {^x_ref}
+  x = BlockComponents.Sources.Constant(k = 0) {^x}
+  w = BlockComponents.Sources.Constant(k = 1700) {^w}
+  v_dc = BlockComponents.Sources.Step(start_time = 1.1e-3, offset = 270, height = -70) {^v_dc}
+  controller = FlightControlActuatorDemo.Components.DigitalOuterController(Ts = 5e-4, next_tick = next_tick, field_weakening = true) {^controller}
+  "Applies each result one period later"
+  structural parameter next_tick::Boolean = false
+relations
+  connect(x_ref.y, controller.x_ref) {^id6}
+  connect(x.y, controller.x) {^id7}
+  connect(w.y, controller.w) {^id8}
+  connect(v_dc.y, controller.v_dc) {^id9}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/DigitalOuterController.svg"},
+    "tests": {
+      "case1": {"stop": 0.0032, "solver": "AutoImplicit", "abstol": 1e-06, "reltol": 1e-06}
+    }
+  },
+  "_links": {
+    "x_ref": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 100, "y1": 460, "x2": 200, "y2": 560, "rot": 0}
+        }
+      }
+    },
+    "x": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 820, "y1": 340, "x2": 920, "y2": 440, "rot": 180}
+        }
+      }
+    },
+    "w": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 820, "y1": 500, "x2": 920, "y2": 600, "rot": 180}
+        }
+      }
+    },
+    "v_dc": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 820, "y1": 660, "x2": 920, "y2": 760, "rot": 180}
+        }
+      }
+    },
+    "controller": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 360, "y1": 360, "x2": 660, "y2": 660, "rot": 0}
+        }
+      }
+    },
+    "id6": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id7": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id8": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 740, "y": 550}, {"x": 740, "y": 450}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    },
+    "id9": {
+      "Dyad": {
+        "edges": [{"S": 1, "M": [{"x": 720, "y": 710}, {"x": 720, "y": 630}], "E": 2}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end

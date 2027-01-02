@@ -1,0 +1,8 @@
+"Runs the inverter until the motor current is constant, with at least 250 steps in each switching period."
+analysis InverterDeadTimeTransient
+  extends TransientAnalysis(stop = 0.0121, abstol = 1e-6, reltol = 1e-6, dtmax = 2e-7, maxiters = 10000000, saveat = 1e-6)
+  "Time in which both switches of a leg are off at each change"
+  parameter t_dead::Time = 1e-6
+  model = InverterDeadTime(t_dead = t_dead)
+relations
+end

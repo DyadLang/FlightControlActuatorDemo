@@ -1,0 +1,78 @@
+"""
+Converts DC to three-phase power with switches, so the link carries the switching ripple.
+
+Three legs connect the phases to the positive or the negative side of the link. Each leg compares its
+duty cycle with a triangular carrier. The legs share an offset, which gives the full linear range.
+The link current is the sum of the phase currents of the legs that are connected to the positive side.
+
+The duty cycles of the phases change twice in each switching period, at the ends of the carrier. Between
+these times, a processor holds them while the rotor turns. They follow from the angle that the rotor has in
+the middle of the hold. At some speeds, the pattern and the carrier together produce a slow component of the
+link current, mainly because of the dead time. Limit the step of the solver to about 0.2 µs, or it
+can miss a pulse.
+
+While a leg changes its state, both switches are off for the dead time. The diodes then carry the current, so
+the pulse becomes shorter or longer by the dead time, with the direction of the phase current. This effect is
+not compensated. The losses of the switches are not included.
+"""
+component SwitchingInverter
+  extends FlightControlActuatorDemo.Interfaces.PartialInverter()
+  "Switching frequency"
+  parameter f_sw::Frequency = 20e3
+  "Time in which both switches of a leg are off at each change"
+  parameter t_dead::Time = 1e-6
+  "Current below which the effect of the dead time disappears"
+  parameter i_small::Current = 0.2
+  "Number of pole pairs"
+  parameter p::Real
+  "Electrical angle of the rotor"
+  variable theta::Angle
+  "Time in which the duty cycles of the phases stay the same"
+  final parameter T_hold::Time = 1 / (2 * f_sw)
+  "Electrical angle of the rotor in the middle of the hold"
+  variable theta_hold::Angle
+  "Triangular carrier between 0 and 1"
+  variable carrier::Real
+  "Duty cycle of phase a before the offset"
+  variable u_a::Real
+  "Duty cycle of phase b before the offset"
+  variable u_b::Real
+  "Duty cycle of phase c before the offset"
+  variable u_c::Real
+  "Offset of the three duty cycles"
+  variable u_0::Real
+  "Current out of leg a"
+  variable i_a::Current
+  "Current out of leg b"
+  variable i_b::Current
+  "Current out of leg c"
+  variable i_c::Current
+  "State of leg a, 1 for the positive side"
+  variable s_a::Real
+  "State of leg b, 1 for the positive side"
+  variable s_b::Real
+  "State of leg c, 1 for the positive side"
+  variable s_c::Real
+relations
+  initial theta = 0
+  der(theta) = p * w
+  carrier = acos(cos(2 * pi * f_sw * time)) / pi
+  theta_hold = theta + p * w * (T_hold / 2 - mod(time, T_hold))
+  u_a = k_lim * (m_d * cos(theta_hold) - m_q * sin(theta_hold))
+  u_b = k_lim * (m_d * cos(theta_hold - 2 * pi / 3) - m_q * sin(theta_hold - 2 * pi / 3))
+  u_c = k_lim * (m_d * cos(theta_hold + 2 * pi / 3) - m_q * sin(theta_hold + 2 * pi / 3))
+  u_0 = 0.5 - (max(u_a, max(u_b, u_c)) + min(u_a, min(u_b, u_c))) / 2
+  # Currents of the port are positive into the inverter, so the phases take their negative values
+  i_a = -(port.i_d * cos(theta) - port.i_q * sin(theta))
+  i_b = -(port.i_d * cos(theta - 2 * pi / 3) - port.i_q * sin(theta - 2 * pi / 3))
+  i_c = -(port.i_d * cos(theta + 2 * pi / 3) - port.i_q * sin(theta + 2 * pi / 3))
+  s_a = ifelse(u_a + u_0 - t_dead * f_sw * i_a / sqrt(i_a ^ 2 + i_small ^ 2) > carrier, 1.0, 0.0)
+  s_b = ifelse(u_b + u_0 - t_dead * f_sw * i_b / sqrt(i_b ^ 2 + i_small ^ 2) > carrier, 1.0, 0.0)
+  s_c = ifelse(u_c + u_0 - t_dead * f_sw * i_c / sqrt(i_c ^ 2 + i_small ^ 2) > carrier, 1.0, 0.0)
+  port.v_d = 2 / 3 * v_dc * (s_a * cos(theta) + s_b * cos(theta - 2 * pi / 3) + s_c * cos(theta + 2 * pi / 3))
+  port.v_q = -2 / 3 * v_dc * (s_a * sin(theta) + s_b * sin(theta - 2 * pi / 3) + s_c * sin(theta + 2 * pi / 3))
+  i_dc = s_a * i_a + s_b * i_b + s_c * i_c
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/SwitchingInverter.svg"}}
+}
+end

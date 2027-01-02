@@ -9,9 +9,16 @@ if isfile(joinpath((@__DIR__) |> Base.dirname |> Base.dirname, "dyad", "Examples
 end
 
 
+include("DampedFilterCheckIdealBus_experiment.jl")
+include("DampedFilterCheck_experiment.jl")
 include("DriveTestRig_experiment.jl")
+include("PublishedActuatorGeneratorBus_experiment.jl")
 include("PublishedActuator_experiment.jl")
+include("PublishedFilterCheck_experiment.jl")
 include("SpoilerActuatorDampedFilter_experiment.jl")
 include("SpoilerActuatorGeneratedC_experiment.jl")
+include("SpoilerActuatorRecommended_experiment.jl")
+include("SpoilerActuatorSagIdealBus_experiment.jl")
+include("SpoilerActuatorSagSwitching_experiment.jl")
 include("SpoilerActuatorSag_experiment.jl")
 include("SpoilerActuator_experiment.jl")

@@ -1,0 +1,43 @@
+"""
+Represents the aircraft generator as a three-phase voltage behind a resistance.
+
+The values are those that the published stability study uses. Its generator runs at constant speed and
+has no winding dynamics. The scaling of the voltages and currents is the one of the source.
+"""
+component GeneratorSource
+  "Generator terminals"
+  port = ElectricDriveDemoComponents.Interfaces.DQPort() {^port}
+  "Generator voltage on the direct axis"
+  E_d = RealInput() {^E_d}
+  "Generator voltage on the quadrature axis"
+  parameter E_q::Voltage = 0
+  "Resistance of one phase"
+  parameter R::Resistance = 0.01
+  "Power that the generator supplies"
+  variable P::Power
+relations
+  port.v_d = E_d + R * port.i_d
+  port.v_q = E_q + R * port.i_q
+  P = -1.5 * (port.v_d * port.i_d + port.v_q * port.i_q)
+metadata {
+  "Dyad": {"icons": {"default": "dyad://FlightControlActuatorDemo/GeneratorSource.svg"}},
+  "_links": {
+    "port": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 950, "y1": 450, "x2": 1050, "y2": 550, "rot": 0},
+          "diagram": {"iconName": "default", "x1": 950, "y1": 450, "x2": 1050, "y2": 550, "rot": 0}
+        }
+      }
+    },
+    "E_d": {
+      "Dyad": {
+        "placement": {
+          "icon": {"iconName": "default", "x1": 420, "y1": 70, "x2": 520, "y2": 170, "rot": 90},
+          "diagram": {"iconName": "default", "x1": 420, "y1": -50, "x2": 520, "y2": 50, "rot": 90}
+        }
+      }
+    }
+  }
+}
+end

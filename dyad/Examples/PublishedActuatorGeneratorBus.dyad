@@ -1,0 +1,25 @@
+"""
+Reproduces the published simulation with the published generator and rectifier.
+
+Everything else is the same as in `PublishedActuator`. The source reports smaller oscillations with this
+bus than with an ideal one, and no oscillation with a damping resistance of 0.65 ohm.
+"""
+example component PublishedActuatorGeneratorBus
+  extends PublishedActuator(bus = FlightControlActuatorDemo.Components.GeneratorSupply())
+relations
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/PublishedActuator.svg"},
+    "tests": {
+      "case1": {
+        "stop": 0.04,
+        "solver": "AutoImplicit",
+        "abstol": 1e-06,
+        "reltol": 1e-06,
+        "atol": {"motor.rotor.w": 15.0, "bus.v": 1.0},
+        "expect": {"final": {"motor.rotor.w": 1780.0, "bus.v": 270.0}}
+      }
+    }
+  }
+}
+end

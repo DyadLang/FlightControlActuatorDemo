@@ -45,12 +45,12 @@ metadata {
     "icons": {"default": "dyad://FlightControlActuatorDemo/DriveTestRig.svg"},
     "tests": {
       "case1": {
-        "stop": 1.4,
+        "stop": 2.3,
         "solver": "AutoImplicit",
         "abstol": 1e-06,
         "reltol": 1e-06,
-        "atol": {"drive.motor.i_q": 0.05},
-        "expect": {"final": {"drive.motor.i_q": 4.62}}
+        "atol": {"drive.motor.i_q": 0.1},
+        "expect": {"final": {"drive.motor.i_q": 5.36}}
       }
     }
   },

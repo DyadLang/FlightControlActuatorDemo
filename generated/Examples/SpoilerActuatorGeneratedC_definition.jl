@@ -5,37 +5,42 @@
 
 
 @doc Markdown.doc"""
-   SpoilerActuatorGeneratedC(; name, generated_c, V_bus, V_drop, t_sag, t_edge, field_weakening, w_rise, w_fall, w_current, w_voltage, p, Rs, Ls, k_e, flux_error, flux_assumed, m_max, i_limit, J_motor, d_bearing, ratio, c_screw, m_ram, d_ram, r_horn, c_attach, J_panel, d_hinge, F_closed, F_knee, F_open, w_pos, w_speed, v_limit, x_start, x_end, t_command, t_start, L_filter, C_filter, R_damping, C_branch, R_branch, __overrides)
+   SpoilerActuatorGeneratedC(; name, next_tick, Ts_outer, V_bus, V_drop, t_sag, t_edge, L_filter, C_filter, R_damping, field_weakening, w_weakening, w_current, w_voltage, p, Rs, Ls, k_e, flux_error, T_motor, flux_assumed, m_max, i_limit, J_motor, d_bearing, ratio, c_screw, m_ram, d_ram, r_horn, c_attach, J_panel, d_hinge, air_load, F_closed, F_knee, F_open, w_pos, w_speed, v_limit, x_start, x_end, t_command, t_start, C_branch, R_branch, __overrides)
 
 Runs the recommended design in the sag with the outer controller as generated C.
 
-The C comes from the same blocks, so the result is the same as in `SpoilerActuatorSag`.
+Only the controller is different from `SpoilerActuatorRecommended`. The C comes from the same blocks, so the
+result is the same.
 
 ## Parameters:
 
 | Name         | Description                         | Units  |   Default value |
 | ------------ | ----------------------------------- | ------ | --------------- |
-| `generated_c`         | Runs the outer controller as generated C                         | --  |   true |
+| `next_tick`         | Applies the results of the outer controller one sample later                         | --  |   false |
+| `Ts_outer`         | Sample period of the outer controller, which includes field weakening                         | --  |   2.5e-4 |
 | `V_bus`         | Bus voltage                         | V  |   270 |
 | `V_drop`         | Fall in bus voltage during the sag                         | V  |   70 |
 | `t_sag`         | Start of the sag                         | s  |   0.35 |
 | `t_edge`         | Time in which the bus voltage falls                         | s  |   1e-3 |
+| `L_filter`         | Filter inductance                         | H  |   300e-6 |
+| `C_filter`         | Filter capacitance                         | F  |   100e-6 |
+| `R_damping`         | Resistance added in series to damp the filter                         | Ω  |   0.12 |
 | `field_weakening`         | Turns field weakening on                         | --  |   true |
-| `w_rise`         | Bandwidth of the voltage filter of field weakening while the link voltage rises                         | rad/s  |   1000 |
-| `w_fall`         | Bandwidth of the voltage filter of field weakening while the link voltage falls                         | rad/s  |   1e6 |
+| `w_weakening`         | Bandwidth of the filter on the voltage that field weakening reads. The default is no filter                         | rad/s  |   1e6 |
 | `w_current`         | Current-loop bandwidth, a tenth of the 20 kHz switching frequency                         | rad/s  |   2 * pi * 2000 |
 | `w_voltage`         | Bandwidth of the filter on the measured link voltage. The default is no filter                         | rad/s  |   1e6 |
 | `p`         | Number of pole pairs. Assumed, because the source gives none                         | --  |   5 |
 | `Rs`         | Phase resistance                         | Ω  |   0.25 |
 | `Ls`         | Phase inductance                         | H  |   0.225e-3 |
-| `k_e`         | Back-EMF constant of the published DC equivalent, in V s/rad                         | --  |   0.129 |
+| `k_e`         | Back-EMF constant of the published DC equivalent, in V s/rad                         | N.m/A  |   0.129 |
 | `flux_error`         | Motor flux above its nominal value, as a fraction                         | --  |   0 |
+| `T_motor`         | Temperature of the winding and the magnets                         | K  |   293.15 |
 | `flux_assumed`         | Flux that both controllers assume, relative to nominal                         | --  |   1.03 |
 | `m_max`         | Usable part of the inverter's linear modulation range                         | --  |   0.95 |
 | `i_limit`         | Limit on the phase current reference, peak                         | A  |   22.29 |
 | `J_motor`         | Rotor inertia                         | kg.m2  |   2.746e-5 |
 | `d_bearing`         | Drag on the motor shaft                         | N.m.s/rad  |   3.531e-5 |
-| `ratio`         | Motor rotation per ram travel                         | --  |   30872 |
+| `ratio`         | Motor rotation per ram travel                         | rad/m  |   30872 |
 | `c_screw`         | Stiffness of the screw and nut                         | N/m  |   1.576e8 |
 | `m_ram`         | Ram mass                         | kg  |   0.951 |
 | `d_ram`         | Drag on the ram                         | N.s/m  |   2627 |
@@ -43,6 +48,7 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
 | `c_attach`         | Stiffness of the horn and structure in series                         | N/m  |   5.838e7 |
 | `J_panel`         | Panel inertia about the hinge                         | kg.m2  |   4.09 |
 | `d_hinge`         | Damping of the panel's motion                         | N.m.s/rad  |   192.3 |
+| `air_load`         | Air load, relative to the published one                         | --  |   1 |
 | `F_closed`         | Opening force of the air when the spoiler is closed                         | N  |   43.3e3 |
 | `F_knee`         | Opening force of the air at 10 degrees                         | N  |   16.5e3 |
 | `F_open`         | Opening force of the air at 18 degrees                         | N  |   6.25e3 |
@@ -53,22 +59,19 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
 | `x_end`         | Commanded ram position, closed                         | m  |   0 |
 | `t_command`         | Time in which the command moves to its new value                         | s  |   0.05 |
 | `t_start`         | Start of the command                         | s  |   0.05 |
-| `L_filter`         | Filter inductance                         | H  |   300e-6 |
-| `C_filter`         | Filter capacitance                         | F  |   25e-6 |
-| `R_damping`         | Resistance added in series to damp the filter                         | Ω  |   0.12 |
-| `C_branch`         | Capacitance of the damping branch                         | F  |   100e-6 |
-| `R_branch`         | Resistance of the damping branch                         | Ω  |   1.5 |
+| `C_branch`         | Capacitance of the damping branch                         | F  |   200e-6 |
+| `R_branch`         | Resistance of the damping branch                         | Ω  |   2 |
 
 ## Variables
 
 | Name         | Description                         | Units  | 
 | ------------ | ----------------------------------- | ------ |
-| `rate_mm_s`         | Closing rate of the ram in mm/s                         | --  |
-| `x_mm`         | Ram position in mm                         | --  |
+| `rate_mm_s`         | Closing rate of the ram in mm/s                         | mm/s  |
+| `x_mm`         | Ram position in mm                         | mm  |
 | `link_deviation`         | Link voltage above or below the bus. It has to stay within 6 V, apart from short transients                         | V  |
 | `P_drive`         | Power drawn by the drive                         | W  |
 """
-@component function SpoilerActuatorGeneratedC(; name = nothing, var"generated_c"=true, var"V_bus"=Float64(270), var"V_drop"=Float64(70), var"t_sag"=0.35, var"t_edge"=0.001, var"field_weakening"=true, var"w_rise"=Float64(1000), var"w_fall"=Float64(1000000.0), var"w_current"=2 * pi * 2000, var"w_voltage"=Float64(1000000.0), var"p"=Float64(5), var"Rs"=0.25, var"Ls"=0.000225, var"k_e"=0.129, var"flux_error"=Float64(0), var"flux_assumed"=1.03, var"m_max"=0.95, var"i_limit"=22.29, var"J_motor"=0.00002746, var"d_bearing"=0.00003531, var"ratio"=Float64(30872), var"c_screw"=Float64(157600000.0), var"m_ram"=0.951, var"d_ram"=Float64(2627), var"r_horn"=0.12446, var"c_attach"=Float64(58380000.0), var"J_panel"=4.09, var"d_hinge"=192.3, var"F_closed"=Float64(43300.0), var"F_knee"=Float64(16500.0), var"F_open"=Float64(6250.0), var"w_pos"=40.6, var"w_speed"=2 * pi * 100, var"v_limit"=0.05766, var"x_start"=0.0381, var"x_end"=Float64(0), var"t_command"=0.05, var"t_start"=0.05, var"L_filter"=0.0003, var"C_filter"=0.000025, var"R_damping"=0.12, var"C_branch"=0.0001, var"R_branch"=1.5, __overrides = Dict{String, Any}())
+@component function SpoilerActuatorGeneratedC(; name = nothing, var"next_tick"=false, var"Ts_outer"=0.00025, var"V_bus"=Float64(270), var"V_drop"=Float64(70), var"t_sag"=0.35, var"t_edge"=0.001, var"L_filter"=0.0003, var"C_filter"=0.0001, var"R_damping"=0.12, var"field_weakening"=true, var"w_weakening"=Float64(1000000.0), var"w_current"=2 * pi * 2000, var"w_voltage"=Float64(1000000.0), var"p"=Float64(5), var"Rs"=0.25, var"Ls"=0.000225, var"k_e"=0.129, var"flux_error"=Float64(0), var"T_motor"=293.15, var"flux_assumed"=1.03, var"m_max"=0.95, var"i_limit"=22.29, var"J_motor"=0.00002746, var"d_bearing"=0.00003531, var"ratio"=Float64(30872), var"c_screw"=Float64(157600000.0), var"m_ram"=0.951, var"d_ram"=Float64(2627), var"r_horn"=0.12446, var"c_attach"=Float64(58380000.0), var"J_panel"=4.09, var"d_hinge"=192.3, var"air_load"=Float64(1), var"F_closed"=Float64(43300.0), var"F_knee"=Float64(16500.0), var"F_open"=Float64(6250.0), var"w_pos"=40.6, var"w_speed"=2 * pi * 100, var"v_limit"=0.05766, var"x_start"=0.0381, var"x_end"=Float64(0), var"t_command"=0.05, var"t_start"=0.05, var"C_branch"=0.0002, var"R_branch"=Float64(2), __overrides = Dict{String, Any}())
   isnothing(name) && throw(ArgumentError("""
     The `name` keyword must be provided. Please consider using the `@named` macro,
     like so:
@@ -87,14 +90,17 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __bindings = Dict{Symbolics.SymbolicT, Symbolics.SymbolicT}()
 
   ### Keyword argument overrides
-  haskey(__overrides, "generated_c") && (generated_c = pop!(__overrides, "generated_c"))
+  haskey(__overrides, "next_tick") && (next_tick = pop!(__overrides, "next_tick"))
+  haskey(__overrides, "Ts_outer") && (Ts_outer = pop!(__overrides, "Ts_outer"))
   haskey(__overrides, "V_bus") && (V_bus = pop!(__overrides, "V_bus"))
   haskey(__overrides, "V_drop") && (V_drop = pop!(__overrides, "V_drop"))
   haskey(__overrides, "t_sag") && (t_sag = pop!(__overrides, "t_sag"))
   haskey(__overrides, "t_edge") && (t_edge = pop!(__overrides, "t_edge"))
+  haskey(__overrides, "L_filter") && (L_filter = pop!(__overrides, "L_filter"))
+  haskey(__overrides, "C_filter") && (C_filter = pop!(__overrides, "C_filter"))
+  haskey(__overrides, "R_damping") && (R_damping = pop!(__overrides, "R_damping"))
   haskey(__overrides, "field_weakening") && (field_weakening = pop!(__overrides, "field_weakening"))
-  haskey(__overrides, "w_rise") && (w_rise = pop!(__overrides, "w_rise"))
-  haskey(__overrides, "w_fall") && (w_fall = pop!(__overrides, "w_fall"))
+  haskey(__overrides, "w_weakening") && (w_weakening = pop!(__overrides, "w_weakening"))
   haskey(__overrides, "w_current") && (w_current = pop!(__overrides, "w_current"))
   haskey(__overrides, "w_voltage") && (w_voltage = pop!(__overrides, "w_voltage"))
   haskey(__overrides, "p") && (p = pop!(__overrides, "p"))
@@ -102,6 +108,7 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   haskey(__overrides, "Ls") && (Ls = pop!(__overrides, "Ls"))
   haskey(__overrides, "k_e") && (k_e = pop!(__overrides, "k_e"))
   haskey(__overrides, "flux_error") && (flux_error = pop!(__overrides, "flux_error"))
+  haskey(__overrides, "T_motor") && (T_motor = pop!(__overrides, "T_motor"))
   haskey(__overrides, "flux_assumed") && (flux_assumed = pop!(__overrides, "flux_assumed"))
   haskey(__overrides, "m_max") && (m_max = pop!(__overrides, "m_max"))
   haskey(__overrides, "i_limit") && (i_limit = pop!(__overrides, "i_limit"))
@@ -115,6 +122,7 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   haskey(__overrides, "c_attach") && (c_attach = pop!(__overrides, "c_attach"))
   haskey(__overrides, "J_panel") && (J_panel = pop!(__overrides, "J_panel"))
   haskey(__overrides, "d_hinge") && (d_hinge = pop!(__overrides, "d_hinge"))
+  haskey(__overrides, "air_load") && (air_load = pop!(__overrides, "air_load"))
   haskey(__overrides, "F_closed") && (F_closed = pop!(__overrides, "F_closed"))
   haskey(__overrides, "F_knee") && (F_knee = pop!(__overrides, "F_knee"))
   haskey(__overrides, "F_open") && (F_open = pop!(__overrides, "F_open"))
@@ -125,9 +133,6 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   haskey(__overrides, "x_end") && (x_end = pop!(__overrides, "x_end"))
   haskey(__overrides, "t_command") && (t_command = pop!(__overrides, "t_command"))
   haskey(__overrides, "t_start") && (t_start = pop!(__overrides, "t_start"))
-  haskey(__overrides, "L_filter") && (L_filter = pop!(__overrides, "L_filter"))
-  haskey(__overrides, "C_filter") && (C_filter = pop!(__overrides, "C_filter"))
-  haskey(__overrides, "R_damping") && (R_damping = pop!(__overrides, "R_damping"))
   haskey(__overrides, "C_branch") && (C_branch = pop!(__overrides, "C_branch"))
   haskey(__overrides, "R_branch") && (R_branch = pop!(__overrides, "R_branch"))
 
@@ -158,15 +163,21 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __local__t_edge = t_edge
   append!(__params, @parameters (t_edge::Real), [description = "Time in which the bus voltage falls"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, t_edge, __local__t_edge)
+  __local__L_filter = L_filter
+  append!(__params, @parameters (L_filter::Real), [description = "Filter inductance"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, L_filter, __local__L_filter)
+  __local__C_filter = C_filter
+  append!(__params, @parameters (C_filter::Real), [description = "Filter capacitance", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, C_filter, __local__C_filter)
+  __local__R_damping = R_damping
+  append!(__params, @parameters (R_damping::Real), [description = "Resistance added in series to damp the filter"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, R_damping, __local__R_damping)
   __local__field_weakening = field_weakening
   append!(__params, @parameters (field_weakening::Bool), [description = "Turns field weakening on"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, field_weakening, __local__field_weakening)
-  __local__w_rise = w_rise
-  append!(__params, @parameters (w_rise::Real), [description = "Bandwidth of the voltage filter of field weakening while the link voltage rises"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_rise, __local__w_rise)
-  __local__w_fall = w_fall
-  append!(__params, @parameters (w_fall::Real), [description = "Bandwidth of the voltage filter of field weakening while the link voltage falls"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, w_fall, __local__w_fall)
+  __local__w_weakening = w_weakening
+  append!(__params, @parameters (w_weakening::Real), [description = "Bandwidth of the filter on the voltage that field weakening reads. The default is no filter"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, w_weakening, __local__w_weakening)
   __local__w_current = w_current
   append!(__params, @parameters (w_current::Real), [description = "Current-loop bandwidth, a tenth of the 20 kHz switching frequency"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, w_current, __local__w_current)
@@ -188,6 +199,9 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __local__flux_error = flux_error
   append!(__params, @parameters (flux_error::Real), [description = "Motor flux above its nominal value, as a fraction"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, flux_error, __local__flux_error)
+  __local__T_motor = T_motor
+  append!(__params, @parameters (T_motor::Real), [description = "Temperature of the winding and the magnets", bounds = (0, Inf)])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, T_motor, __local__T_motor)
   __local__flux_assumed = flux_assumed
   append!(__params, @parameters (flux_assumed::Real), [description = "Flux that both controllers assume, relative to nominal"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, flux_assumed, __local__flux_assumed)
@@ -227,6 +241,9 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __local__d_hinge = d_hinge
   append!(__params, @parameters (d_hinge::Real), [description = "Damping of the panel's motion"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, d_hinge, __local__d_hinge)
+  __local__air_load = air_load
+  append!(__params, @parameters (air_load::Real), [description = "Air load, relative to the published one"])
+  __dyad_seed_parameter!(__initial_conditions, __bindings, air_load, __local__air_load)
   __local__F_closed = F_closed
   append!(__params, @parameters (F_closed::Real), [description = "Opening force of the air when the spoiler is closed"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, F_closed, __local__F_closed)
@@ -257,15 +274,6 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __local__t_start = t_start
   append!(__params, @parameters (t_start::Real), [description = "Start of the command"])
   __dyad_seed_parameter!(__initial_conditions, __bindings, t_start, __local__t_start)
-  __local__L_filter = L_filter
-  append!(__params, @parameters (L_filter::Real), [description = "Filter inductance"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, L_filter, __local__L_filter)
-  __local__C_filter = C_filter
-  append!(__params, @parameters (C_filter::Real), [description = "Filter capacitance", bounds = (0, Inf)])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, C_filter, __local__C_filter)
-  __local__R_damping = R_damping
-  append!(__params, @parameters (R_damping::Real), [description = "Resistance added in series to damp the filter"])
-  __dyad_seed_parameter!(__initial_conditions, __bindings, R_damping, __local__R_damping)
   __local__C_branch = C_branch
   append!(__params, @parameters (C_branch::Real), [description = "Capacitance of the damping branch", bounds = (0, Inf)])
   __dyad_seed_parameter!(__initial_conditions, __bindings, C_branch, __local__C_branch)
@@ -303,21 +311,24 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   __constants = Any[]
 
   ### Components
-  # Subcomponent bus of type FlightControlActuatorDemo.Components.AircraftSupply
+  # Subcomponent bus of type FlightControlActuatorDemo.Components.GeneratorSupply
   __sub_bus_overrides = __pop_subcomponent_overrides!(__overrides, "bus")
-  push!(__systems, @named bus = FlightControlActuatorDemo.Components.AircraftSupply(; V_nominal=V_bus, V_drop=V_drop, t_sag=t_sag, t_edge=t_edge, __overrides = __sub_bus_overrides))
+  push!(__systems, @named bus = FlightControlActuatorDemo.Components.GeneratorSupply(; V_nominal=V_bus, V_drop=V_drop, t_sag=t_sag, t_edge=t_edge, __overrides = __sub_bus_overrides))
+  # Subcomponent filter of type FlightControlActuatorDemo.Components.DampedInputFilter
+  __sub_filter_overrides = __pop_subcomponent_overrides!(__overrides, "filter")
+  push!(__systems, @named filter = FlightControlActuatorDemo.Components.DampedInputFilter(; L=L_filter, C=C_filter, R_damping=R_damping, C_branch=C_branch, R_branch=R_branch, V0=V_bus, __overrides = __sub_filter_overrides))
   # Subcomponent ground of type ElectricalComponents.Analog.Basic.Ground
   __sub_ground_overrides = __pop_subcomponent_overrides!(__overrides, "ground")
   push!(__systems, @named ground = ElectricalComponents.Analog.Basic.Ground(; __overrides = __sub_ground_overrides))
   # Subcomponent command of type FlightControlActuatorDemo.Components.StrokeCommand
   __sub_command_overrides = __pop_subcomponent_overrides!(__overrides, "command")
   push!(__systems, @named command = FlightControlActuatorDemo.Components.StrokeCommand(; x_start=x_start, stroke=x_end - x_start, rate=(x_end - x_start) / t_command, t_accel=0.001, t_start=t_start, __overrides = __sub_command_overrides))
-  # Subcomponent controller of type FlightControlActuatorDemo.Components.DigitalOuterController
+  # Subcomponent controller of type FlightControlActuatorDemo.Components.CompiledOuterController
   __sub_controller_overrides = __pop_subcomponent_overrides!(__overrides, "controller")
-  push!(__systems, @named controller = FlightControlActuatorDemo.Components.DigitalOuterController(; generated_c=generated_c, field_weakening=field_weakening, w_rise=w_rise, w_fall=w_fall, w_pos=w_pos, w_speed=w_speed, v_max=v_limit, i_max=i_limit, k_screw=ratio, J_total=J_total, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m * flux_assumed, m_max=m_max, __overrides = __sub_controller_overrides))
+  push!(__systems, @named controller = FlightControlActuatorDemo.Components.CompiledOuterController(; Ts=Ts_outer, next_tick=next_tick, field_weakening=field_weakening, w_weakening=w_weakening, w_pos=w_pos, w_speed=w_speed, v_max=v_limit, i_max=i_limit, k_screw=ratio, J_total=J_total, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m * flux_assumed, m_max=m_max, __overrides = __sub_controller_overrides))
   # Subcomponent drive of type FlightControlActuatorDemo.Components.MotorDrive
   __sub_drive_overrides = __pop_subcomponent_overrides!(__overrides, "drive")
-  push!(__systems, @named drive = FlightControlActuatorDemo.Components.MotorDrive(; w_bw=w_current, w_filter=w_voltage, V0=V_bus, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m * (1 + flux_error), psi_m_control=psi_m * flux_assumed, J=J_motor, m_max=m_max, __overrides = __sub_drive_overrides))
+  push!(__systems, @named drive = FlightControlActuatorDemo.Components.MotorDrive(; T_motor=T_motor, w_bw=w_current, w_filter=w_voltage, V0=V_bus, p=p, Rs=Rs, Ls=Ls, psi_m=psi_m * (1 + flux_error), psi_m_control=psi_m * flux_assumed, J=J_motor, m_max=m_max, __overrides = __sub_drive_overrides))
   # Subcomponent housing of type RotationalComponents.Components.Fixed
   __sub_housing_overrides = __pop_subcomponent_overrides!(__overrides, "housing")
   push!(__systems, @named housing = RotationalComponents.Components.Fixed(; __overrides = __sub_housing_overrides))
@@ -329,10 +340,7 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   push!(__systems, @named ram_position = TranslationalComponents.Sensors.PositionSensor(; __overrides = __sub_ram_position_overrides))
   # Subcomponent spoiler of type FlightControlActuatorDemo.Components.SpoilerSurface
   __sub_spoiler_overrides = __pop_subcomponent_overrides!(__overrides, "spoiler")
-  push!(__systems, @named spoiler = FlightControlActuatorDemo.Components.SpoilerSurface(; r_horn=r_horn, c_attach=c_attach, J=J_panel, d_hinge=d_hinge, F_closed=F_closed, F_knee=F_knee, F_open=F_open, phi0=asin(x_start / r_horn), __overrides = __sub_spoiler_overrides))
-  # Subcomponent filter of type FlightControlActuatorDemo.Components.DampedInputFilter
-  __sub_filter_overrides = __pop_subcomponent_overrides!(__overrides, "filter")
-  push!(__systems, @named filter = FlightControlActuatorDemo.Components.DampedInputFilter(; L=L_filter, C=C_filter, R_damping=R_damping, C_branch=C_branch, R_branch=R_branch, V0=V_bus, __overrides = __sub_filter_overrides))
+  push!(__systems, @named spoiler = FlightControlActuatorDemo.Components.SpoilerSurface(; r_horn=r_horn, c_attach=c_attach, J=J_panel, d_hinge=d_hinge, F_closed=air_load * F_closed, F_knee=air_load * F_knee, F_open=air_load * F_open, phi0=asin(x_start / r_horn), __overrides = __sub_spoiler_overrides))
 
   ### Check there are no unmatched overrides
   isempty(__overrides) || throw(ArgumentError("overrides: [$(join(keys(__overrides), ", "))] don't match names found in model. These names may exist in the model but could have been conditionally excluded. Override keys are dotted paths as written in Dyad source (e.g. inner.rate)."))
@@ -353,6 +361,10 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   push!(__eqs, rate_mm_s ~ -(1000 * screw.ram_mass.v))
   push!(__eqs, link_deviation ~ drive.v_dc - bus.v)
   push!(__eqs, P_drive ~ drive.inverter.P_dc)
+  push!(__eqs, connect(bus.dc_p, filter.bus_p))
+  push!(__eqs, connect(bus.dc_n, filter.bus_n))
+  push!(__eqs, connect(filter.link_p, drive.dc_p))
+  push!(__eqs, connect(filter.link_n, drive.dc_n))
   push!(__eqs, connect(bus.dc_n, ground.g))
   push!(__eqs, connect(drive.housing, housing.spline))
   push!(__eqs, connect(drive.shaft, screw.shaft))
@@ -363,10 +375,6 @@ The C comes from the same blocks, so the result is the same as in `SpoilerActuat
   push!(__eqs, connect(drive.v_dc, controller.v_dc))
   push!(__eqs, connect(controller.i_d_ref, drive.i_d_ref))
   push!(__eqs, connect(controller.i_q_ref, drive.i_q_ref))
-  push!(__eqs, connect(bus.dc_p, filter.bus_p))
-  push!(__eqs, connect(bus.dc_n, filter.bus_n))
-  push!(__eqs, connect(filter.link_p, drive.dc_p))
-  push!(__eqs, connect(filter.link_n, drive.dc_n))
 
   # Return completely constructed System
   return System(__eqs, ModelingToolkit.t_nounits, __vars, __params; systems=__systems, initial_conditions=__initial_conditions, guesses=__guesses, name, initialization_eqs=__initialization_eqs, bindings=__bindings, assertions=__assertions)

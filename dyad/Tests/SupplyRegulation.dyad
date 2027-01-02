@@ -1,0 +1,59 @@
+"""
+Loads the generator and its rectifier with the power of the actuator.
+
+The regulator holds the capacitor at 270 V. In the steady state, only the resistance of the cable decreases the
+voltage of the bus.
+"""
+test component SupplyRegulation
+  bus = FlightControlActuatorDemo.Components.GeneratorSupply(V_nominal = 270, V_drop = 0) {^bus}
+  load = FlightControlActuatorDemo.Components.ConstantPowerLoad(P = P) {^load}
+  ground = ElectricalComponents.Analog.Basic.Ground() {^ground}
+  "Power of the load"
+  parameter P::Power = 4600
+relations
+  connect(bus.dc_p, load.p) {^id4}
+  connect(bus.dc_n, load.n, ground.g) {^id5}
+metadata {
+  "Dyad": {
+    "icons": {"default": "dyad://FlightControlActuatorDemo/GeneratorSupply.svg"},
+    "tests": {
+      "case1": {"stop": 0.1, "solver": "AutoImplicit", "abstol": 1e-06, "reltol": 1e-06}
+    }
+  },
+  "_links": {
+    "bus": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 140, "y1": 400, "x2": 340, "y2": 600, "rot": 0}
+        }
+      }
+    },
+    "load": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 620, "y1": 400, "x2": 820, "y2": 600, "rot": 0}
+        }
+      }
+    },
+    "ground": {
+      "Dyad": {
+        "placement": {
+          "diagram": {"iconName": "default", "x1": 430, "y1": 720, "x2": 530, "y2": 820, "rot": 0}
+        }
+      }
+    },
+    "id4": {"Dyad": {"edges": [{"S": 1, "M": [], "E": 2}], "renderStyle": "standard"}},
+    "id5": {
+      "Dyad": {
+        "edges": [
+          {"S": 1, "M": [], "E": -1},
+          {"S": 2, "M": [], "E": -1},
+          {"S": 3, "M": [], "E": -1}
+        ],
+        "junctions": [{"x": 480, "y": 560}],
+        "renderStyle": "standard"
+      }
+    }
+  }
+}
+end
